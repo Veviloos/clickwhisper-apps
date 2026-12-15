@@ -34,7 +34,7 @@ jobs:
   mac:
     needs: version
     if: needs.version.outputs.new == 'true'
-    runs-on: macos-14
+    runs-on: macos-latest
     timeout-minutes: 20
     defaults:
       run:
