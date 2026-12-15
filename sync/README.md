@@ -13,6 +13,8 @@ The apps only talk to it over HTTPS. Below are two easy ways to add that, and a 
 
 ## Install on a Linux server
 
+Get the `sync` folder of this repository onto the server (for example with `git clone`), go into it, and run:
+
 ```sh
 sudo useradd --system --home /var/lib/clickwhisper-sync --shell /usr/sbin/nologin cwsync
 sudo install -d -o cwsync -g cwsync -m 700 /var/lib/clickwhisper-sync

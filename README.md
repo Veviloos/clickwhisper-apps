@@ -21,16 +21,18 @@ and it does it, but it asks you first.
 
 - **Chat with the AI you choose.** Claude, OpenAI's GPT models, Gemini, models through OpenRouter, or a model running on your
   own computer. You bring your own key, so you pay the provider directly and nothing goes through us.
-- **Let it search the web** and show where each fact came from. Turn on **Research** and it reads many sources and
-  writes you a full report.
+- **Let it search the web** (with Claude models) and show where each fact came from. Turn on **Research** and it
+  reads many sources and writes you a full report.
 - **Let it work on your Mac.** It can use your Chrome, click and type in your apps, and work on files in a folder you
   pick. Before anything that changes something, it stops and asks: **Allow**, **Always**, or **Deny**.
 - **Pick up on your phone where you left off.** Your chats, projects and settings are the same on the Mac and the
-  phone. While your Mac is on, the phone can use it too: ask from the couch, and the Mac does the clicking.
-- **Keep things organised** with projects, a memory you can see and edit, and documents and pages it makes for you
-  in a panel next to the chat.
+  phone. While Clickwhisper is open on your Mac, the phone can use the Mac too: ask from the couch, and the Mac does
+  the clicking.
+- **Keep things organised** with projects, a memory you can look through and clear, and documents and pages it makes
+  for you in a panel next to the chat.
 
-It speaks English and Greek, and comes in light and dark.
+The app's menus and buttons are in English or Greek (the AI itself answers in whatever language you write in), and it
+comes in light and dark.
 
 ## Get it
 
@@ -42,14 +44,15 @@ You need a Mac with Apple silicon (M1 or newer).
    `Clickwhisper-…-mac.zip`.
 2. Open the zip and drag **Clickwhisper** into your **Applications** folder.
 3. Open it. The first time, macOS will warn you, because the app isn't signed by Apple. Go to
-   **System Settings → Privacy & Security**, scroll down, and click **Open Anyway**.
+   **System Settings → Privacy & Security**, scroll down, click **Open Anyway**, then **Open**.
 4. In Clickwhisper, open **Settings → Providers** and paste your API key.
 
 That's it, you can start chatting.
 
 **Want it to use Chrome?** Install [Clickwhisper for Chrome](https://github.com/Veviloos/clickwhisper-extension) too.
-**Want it to use your apps?** The first time it tries, macOS asks you to allow Clickwhisper under *Screen Recording*
-and *Accessibility*. You can say no; everything else still works.
+**Want it to use your apps?** The first time it tries, macOS asks you to allow Clickwhisper under *Screen & System
+Audio Recording* and *Accessibility* (in **System Settings → Privacy & Security**). You can say no; everything else
+still works.
 
 ### On an Android phone
 
@@ -67,7 +70,7 @@ that is always on. Everything is encrypted on your devices before it leaves them
 2. On the Mac: **Settings → Sync**, type the server's address, and press **Connect**. A QR code appears.
 3. On the phone: **Settings → Sync → Scan code**, and point the camera at the QR code.
 
-You only do this once. Sync works while Clickwhisper is open on the Mac.
+You only do this once. The phone syncs whenever it is online; the Mac syncs while Clickwhisper is open on it.
 
 ## Staying safe
 
@@ -86,11 +89,11 @@ Found a security problem? Please tell us privately: see [SECURITY.md](SECURITY.m
 
 - **Mac and Android only.** No Windows, Linux or iPhone app for now.
 - **Not signed by Apple, not on Google Play.** That's why you see the warnings during install.
-- **The phone needs your Mac to be on** for anything that uses the Mac (Chrome, your apps, coding in a folder). On its
-  own, the phone still chats, searches and remembers.
+- **The phone needs your Mac** (switched on, with Clickwhisper open) for anything that uses the Mac: Chrome, your
+  apps, coding in a folder. On its own, the phone still chats, searches and remembers.
 - **Some connectors can't log in yet.** Services that need you to sign in with Google or similar (like Gmail or
   Drive) don't work yet. Ones that use a token do.
-- **No voice.** You type, it types back.
+- **No voice input.** You type; it can read its answers aloud.
 
 ## For developers
 
@@ -152,7 +155,7 @@ keytool -genkeypair -keystore ~/.clickwhisper/android.jks -alias clickwhisper -k
 
 cd clickwhisper-apps/app
 npm ci
-ANDROID_HOME=~/Android/Sdk CW_KEYSTORE=~/.clickwhisper/android.jks CW_KEYSTORE_PASSWORD='…' npm run android
+ANDROID_HOME=/path/to/your/Android/sdk CW_KEYSTORE=~/.clickwhisper/android.jks CW_KEYSTORE_PASSWORD='…' npm run android
 # makes release/Clickwhisper-<version>.apk
 ```
 
