@@ -160,7 +160,7 @@ Keep that key. Android only installs an update over an older version if both are
 
 ### Releases
 
-Pushing a tag like `v0.15.2` builds the Mac app on GitHub and publishes it as a release. The APK is added too when
+A new version number in `app/package.json`, pushed to `main`, builds the Mac app on GitHub and publishes it as a release. The APK is added too when
 the repository has the signing key as the secrets `ANDROID_KEYSTORE_B64` and `ANDROID_KEYSTORE_PASSWORD`; otherwise
 attach it to the release by hand.
 
