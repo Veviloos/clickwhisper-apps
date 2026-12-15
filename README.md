@@ -1,4 +1,13 @@
-# Clickwhisper apps
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="app/src/brand/wordmark-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="app/src/brand/wordmark-light.svg">
+    <img alt="Clickwhisper" src="app/src/brand/wordmark-light.svg" width="420">
+  </picture>
+</h1>
+
+**Clickwhisper apps** for Mac and Android.
+
 
 A chat app for Mac and Android that works with your own model keys, and can act on your Mac when you let it:
 open pages in Chrome, click and type in apps, work in a project folder. The two apps stay in sync through a small
