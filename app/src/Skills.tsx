@@ -103,7 +103,7 @@ export function PluginsSection() {
 }
 
 type Filter = 'all' | 'plugins' | 'skills' | 'connectors';
-/** Like the Claude app's Plugins page (from the sidebar): your plugins first, then skills and connectors, with a filter on top. */
+/** Plugins page (from the sidebar): your plugins first, then skills and connectors, with a filter on top. */
 export function PluginsPage() {
   const [f, setF] = useState<Filter>('all');
   const tabs: [Filter, string][] = [['all', 'All'], ['plugins', 'Plugins'], ['skills', 'Skills'], ['connectors', 'Connectors']];

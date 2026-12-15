@@ -17,7 +17,7 @@ import wordmarkLight from './brand/wordmark-light.svg';
 const DEMO: Model = { provider: 'demo', id: 'sample', name: 'Sample replies' };
 const DEFAULTS: Settings = { name: 'You', theme: 'system', defaultModel: 'demo:sample', language: 'en' };
 type View = 'chat' | 'history' | 'projects' | 'project' | 'plugins' | 'library';
-/** Like the Claude app: Chat and Code, switched at the top of the sidebar. Code chats are the ones with a folder. */
+/** Chat and Code, switched at the top of the sidebar. Code chats are the ones with a folder. */
 type Surface = 'chat' | 'code';
 /** Everything the phone's layout (mobile/Shell.tsx) needs from the app. */
 export type MobileModel = {
@@ -169,12 +169,12 @@ export default function App() {
   const project = projects.find((p) => p.id === projectId) ?? null;
   const inChat = view === 'chat' && current;
   const model = pick(inChat ? current.model : draftModel);
-  // Like the Claude app: the model you pick is also the one new chats start with.
+  // the model you pick is also the one new chats start with.
   const setModel = (id: string) => {
     if (inChat) setChats((cs) => cs.map((c) => (c.id === current.id ? { ...c, model: id } : c))); else setDraftModel(id);
     setSettings((s) => ({ ...s, defaultModel: id }));
   };
-  // Like the Claude app, Chat starts in Auto; the mode picked last is kept for new chats.
+  // Chat starts in Auto; the mode picked last is kept for new chats.
   const chatDefault: Mode = settings.chatMode ?? 'auto';
   const names: Record<string, string> = { demo: t('Without a provider'), ...Object.fromEntries(providers.map((p) => [p.id, p.name])) };
   const openSettings = (tab: Tab = 'general') => setSettingsTab(tab);
@@ -234,7 +234,7 @@ export default function App() {
     }
     run({ ...base, model: pick(base.model), updatedAt: now, messages: [...base.messages, user, { role: 'assistant', text: '', at: now, streaming: true }] }, hint);
   }
-  /** Like the Claude app's retry: the last reply is asked for again. */
+  /** Retry: the last reply is asked for again. */
   function retry() {
     if (streamRef.current || !current) return;
     const i = current.messages.map((m) => m.role).lastIndexOf('user');
@@ -289,7 +289,7 @@ export default function App() {
   const setFolder = (f: string | undefined) =>
     inChat ? setChats((cs) => cs.map((c) => (c.id === current.id ? { ...c, folder: f } : c))) : setDraftFolder(f);
   const mode: Mode = (inChat ? current.mode : draftMode) ?? 'ask';
-  // Like Claude: the mode picked is remembered for the folder.
+  // the mode picked is remembered for the folder.
   const setMode = (m: Mode) => {
     if (inChat) setChats((cs) => cs.map((c) => (c.id === current.id ? { ...c, mode: m } : c))); else setDraftMode(m);
     if (folder) setSettings((s) => ({ ...s, folderModes: { ...s.folderModes, [folder]: m } }));
@@ -298,7 +298,7 @@ export default function App() {
     setFolder(f);
     if (!inChat) setDraftMode(settings.folderModes?.[f] ?? 'auto');
   };
-  // Like Claude: a folder used for the first time is trusted first.
+  // a folder used for the first time is trusted first.
   const chooseFolder = async (f?: string) => {
     const picked = f ?? await window.api.invoke('code:pickFolder');
     if (typeof picked !== 'string') return;
@@ -331,7 +331,7 @@ export default function App() {
   );
   const chatProject = current?.projectId ? projects.find((p) => p.id === current.projectId) : undefined;
   const title = { history: t(surface === 'code' ? 'Sessions' : 'Chats'), projects: t('Projects'), project: project?.name ?? '', chat: current?.title ?? (surface === 'code' ? t('New session') : ''), plugins: t('Plugins'), library: t('Your library') }[view];
-  // Every artifact of the chats, newest first: the library, like the Claude app's.
+  // Every artifact of the chats, newest first: the library.
   const artifacts = chats.flatMap((c) => c.messages.flatMap((m) => (m.tools ?? []).filter((x) => x.artifact).map((x) => ({ a: x.artifact!, chat: c, at: m.at }))))
     .sort((x, y) => y.at - x.at);
   const openArtifact = (chatId: string, a: Artifact) => { openChat(chatId); setPanel(a); };
@@ -396,7 +396,7 @@ export default function App() {
       <div className="welcome">
         <h1><Mark size={34} className="dot" />{t(greeting())}, {settings.name === 'You' ? t('You') : settings.name}</h1>
         {composer('new', t('How can I help you today?'))}
-        {/* Like the Claude app: the newest artifacts under the box, instead of suggestions. */}
+        {/* the newest artifacts under the box, instead of suggestions. */}
         {artifacts.length > 0 && (
           <div className="recent-art">
             <div className="recent-head"><span className="muted">{t('Recent artifacts')}</span><button className="link" onClick={() => setView('library')}>{t('View all')}</button></div>
@@ -454,7 +454,7 @@ export default function App() {
   );
 }
 
-/** Like Claude Code's "Trust this workspace?" before a folder is used the first time. */
+/** "Trust this workspace?" before a folder is used the first time. */
 function TrustDialog({ folder, onCancel, onTrust }: { folder: string; onCancel(): void; onTrust(): void }) {
   return (
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onCancel()}>
@@ -471,7 +471,7 @@ function TrustDialog({ folder, onCancel, onTrust }: { folder: string; onCancel()
   );
 }
 
-/** "Add instructions", like Claude: the folder's CLAUDE.md, which every session in it reads first. */
+/** "Add instructions": the folder's CLAUDE.md, which every session in it reads first. */
 function InstructionsDialog({ folder, onClose }: { folder: string; onClose(): void }) {
   const [text, setText] = useState<string | null>(null);
   const [problem, setProblem] = useState('');
@@ -504,7 +504,7 @@ function ArtCard({ a, sub, onOpen }: { a: Artifact; sub: string; onOpen(): void 
   );
 }
 
-/** Like the Claude app's "Your library": every artifact made in your chats. */
+/** "Your library": every artifact made in your chats. */
 function Library({ items, onOpen }: { items: { a: Artifact; chat: Chat; at: number }[]; onOpen(chatId: string, a: Artifact): void }) {
   const [q, setQ] = useState('');
   const needle = q.trim().toLowerCase();
@@ -537,7 +537,7 @@ function Sidebar(p: {
   /** The phone: no Code and no Plugins (they need the Mac); onPicked closes the drawer after a choice. */
   android?: boolean; onPicked?(): void;
 }) {
-  // Like the Claude app: pinned chats first, then the rest as "Recents".
+  // pinned chats first, then the rest as "Recents".
   const sorted = [...p.chats].sort((a, b) => b.updatedAt - a.updatedAt);
   const pinned = sorted.filter((c) => c.pinned), recents = sorted.filter((c) => !c.pinned);
   const row = (c: Chat) => (
@@ -580,7 +580,7 @@ function Sidebar(p: {
   );
 }
 
-/** A chat's actions, like the Claude app's "···": pin, rename, delete. */
+/** A chat's actions "···": pin, rename, delete. */
 export function ChatMenu({ chat, onPin, onRename, onDelete, className = '' }: { chat: Chat; onPin(): void; onRename(): void; onDelete(): void; className?: string }) {
   const [open, setOpen] = useState(false);
   useEscape(open, () => setOpen(false));
@@ -626,7 +626,7 @@ function ChatRow({ chat, active, editing, onEdit, onOpen, onRename, onDelete, on
   );
 }
 
-/** Esc closes an open menu, like in the Claude app (and does not also stop the reply). */
+/** Esc closes an open menu (and does not also stop the reply). */
 export function useEscape(open: boolean, close: () => void) {
   useEffect(() => {
     if (!open) return;
@@ -636,7 +636,7 @@ export function useEscape(open: boolean, close: () => void) {
   }, [open]);
 }
 
-/* Like the Claude app's model menu: the main models with a line on what each is for, then Effort and More models. */
+/* The model menu: the main models with a line on what each is for, then Effort and More models. */
 export const FAMILIES: [string, string][] = [
   ['fable', 'For your toughest challenges'], ['opus', 'For complex work and everyday tasks'],
   ['sonnet', 'Most efficient for simpler tasks'], ['haiku', 'Fastest for quick answers'],
@@ -737,7 +737,7 @@ export function ModelPicker({ value, onChange, models, errors, names, onManage, 
   );
 }
 
-/** Chat's permission mode, like the Claude app: Manual or Auto. */
+/** Chat's permission mode: Manual or Auto. */
 const CHAT_MODES: [Mode, string, string][] = [
   ['ask', 'Manual', 'Asks before using new tools or opening new websites'],
   ['auto', 'Auto', 'Works on its own and stops to ask when something looks unsafe'],
@@ -765,7 +765,7 @@ function ModeButton({ mode, onMode }: { mode: Mode; onMode(m: Mode): void }) {
   );
 }
 
-/** Like Claude Code's permission modes, in the same order and words. */
+/** Code's permission modes. */
 const MODES: [Mode, string, string][] = [
   ['auto', 'Auto', 'Does lower-risk actions on its own judgement and asks before the rest'],
   ['ask', 'Manual', 'Asks before edits and most commands'],
@@ -779,7 +779,7 @@ type CodeBar = {
   allowBypass: boolean; onAllowBypass(): void; onPlugins(): void; onInstructions?: () => void;
 };
 const folderName = (f: string) => f.split('/').filter(Boolean).pop() ?? f;
-/** Chat's row under the box, like the Claude app: the project (new chats), the model and the permission mode. */
+/** Chat's row under the box: the project (new chats), the model and the permission mode. */
 type ChatBar = {
   mode: Mode; onMode(m: Mode): void; onPlugins(): void; hint?: boolean; research: boolean; onResearch(v: boolean): void;
   projects?: Project[]; projectId?: string; onProject?(id?: string): void;
@@ -794,7 +794,7 @@ function Composer({ onSend, onStop, streaming, picker, placeholder, code, chat }
   useEffect(() => { if (menu === 'plus' && chat) window.api.invoke('memory:get').then((m) => setMemoryOn(!!m?.on), () => setMemoryOn(null)); }, [menu]);
   useEffect(() => {
     if (!code && !chat) return;
-    // Like Claude: ⌘U adds files, ⌘⇧M opens the permission modes (Code), Esc closes a menu.
+    // ⌘U adds files, ⌘⇧M opens the permission modes (Code), Esc closes a menu.
     const onKey = (e: KeyboardEvent) => {
       if (code && (e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'm') { e.preventDefault(); setMenu('modes'); }
       else if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'u') { e.preventDefault(); setMenu(null); fileInput.current?.click(); }
@@ -808,7 +808,7 @@ function Composer({ onSend, onStop, streaming, picker, placeholder, code, chat }
   const [problem, setProblem] = useState('');
   const ref = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  // Like the Claude app: "/" at the start opens the commands of plugins and the skills that are on.
+  // "/" at the start opens the commands of plugins and the skills that are on.
   const [cmds, setCmds] = useState<{ name: string; description: string; kind: string }[]>([]);
   const [pick, setPick] = useState(0);
   const [menuOff, setMenuOff] = useState(false);
@@ -956,7 +956,7 @@ function Composer({ onSend, onStop, streaming, picker, placeholder, code, chat }
     );
   }
   if (!code) return box;
-  // Like Claude Code: under the box, the folder, where it runs, and the model.
+  // under the box, the folder, where it runs, and the model.
   return (
     <div className="code-composer">
       {box}
@@ -1026,7 +1026,7 @@ export function Thread({ chat, composer, hint, onOpen, onRetry }: { chat: Chat; 
 function Message({ m, onOpen, onRetry }: { m: Msg; onOpen(a: Artifact): void; onRetry?: () => void }) {
   const [copied, setCopied] = useState(false);
   const [speaking, setSpeaking] = useState(false);
-  // Like the Claude app's "read aloud": the Mac's own voice reads the reply.
+  // "read aloud": the Mac's own voice reads the reply.
   const speak = () => {
     if (speaking) { speechSynthesis.cancel(); setSpeaking(false); return; }
     const u = new SpeechSynthesisUtterance(m.text.replace(/[#*_`>|]/g, ''));
@@ -1072,7 +1072,7 @@ function Message({ m, onOpen, onRetry }: { m: Msg; onOpen(a: Artifact): void; on
 }
 
 const DIFF = '@@diff ';
-/** A file change like Claude Code shows it: added lines green, removed red, hunks separated. */
+/** A file change: added lines green, removed red, hunks separated. */
 function DiffView({ text }: { text: string }) {
   const [file, ...lines] = text.slice(DIFF.length).split('\n');
   return (
@@ -1086,7 +1086,7 @@ function DiffView({ text }: { text: string }) {
 }
 const stepLine = (s: string) => (s.startsWith(DIFF) ? t('Changed {name}', { name: s.slice(DIFF.length).split('\n')[0] }) : step(s));
 
-/** Like Claude Code's todo list: what is done, being done and left, kept up to date while it works. */
+/** The task list: what is done, being done and left, kept up to date while it works. */
 function Todos({ todos }: { todos: Todo[] }) {
   const done = todos.filter((x) => x.status === 'completed').length;
   return (
@@ -1105,7 +1105,7 @@ function ToolBlock({ t: r, live, onOpen }: { t: ToolRun; live: boolean; onOpen(a
   // A group stays live while the reply runs, even between its tool calls.
   const running = live && (r.group || !r.done);
   const last = r.steps[r.steps.length - 1];
-  // Like the Claude app: while it works, the line ticks the time it has taken.
+  // while it works, the line ticks the time it has taken.
   const [, tick] = useState(0);
   useEffect(() => { if (!running || !r.t0) return; const i = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(i); }, [running, r.t0]);
   const secs = r.t0 ? Math.max(0, Math.round((Date.now() - r.t0) / 1000)) : 0;
@@ -1134,7 +1134,7 @@ function ToolBlock({ t: r, live, onOpen }: { t: ToolRun; live: boolean; onOpen(a
             </>
           ) : (
             <>
-              {/* Like the Claude app: while working, the step running now and the time; afterwards, what was done ("Ran 2 commands, read 1 file"). */}
+              {/* while working, the step running now and the time; afterwards, what was done ("Ran 2 commands, read 1 file"). */}
               {running ? (
                 <><b>{last ? stepLine(last) : label(r.title) || t('Use Chrome')}</b>{r.t0 && <span className="muted tool-sub">{took}</span>}</>
               ) : (

@@ -178,7 +178,7 @@ async function runTool(def: ToolDef, args: any, id: string, chat: ChatState, sen
     }),
     send,
     ask: async (q, cancel) => {
-      // Chat in Auto, like Claude: it goes on by itself unless a quick check finds the action unsafe. (Code tools check their own.)
+      // Chat in Auto: it goes on by itself unless a quick check finds the action unsafe. (Code tools check their own.)
       if (!chat.folder && chat.mode === 'auto' && await ctx.judge(`${label(q.title)}\n${q.text ?? ''}`)) {
         ctx.step(q.title.name ? `Allowed automatically: ${q.title.name}` : 'Allowed automatically');
         return 'once';
@@ -209,7 +209,7 @@ async function runTool(def: ToolDef, args: any, id: string, chat: ChatState, sen
   return { text: (r.ok ? '' : 'Error: ') + r.text, image: r.image };
 }
 
-/* The phone's chats use this Mac's Chrome and the Mac itself, like the Claude app reaching the computer (electron/sync.ts relays). */
+/* The phone's chats use this Mac's Chrome and the Mac itself (electron/sync.ts relays). */
 const remoteTools = () => [...chromeTools, ...macTools].filter((t) => t.available?.({ chatId: '', mode: 'ask' }) ?? true);
 const calls = new Map<string, AbortController>();
 type CallReq = { chatId?: string; name?: string; args?: unknown; mode?: string; request?: string };
@@ -252,7 +252,7 @@ function sampleReply(last: Turn) {
 
 type ChatState = { chatId: string; folder?: string; mode: Mode; request?: string; effort?: string; memory?: boolean; hint?: string; research?: boolean };
 
-/** The folder's own instructions, like Claude Code: CLAUDE.md (or AGENTS.md) at its top, if there is one. */
+/** The folder's own instructions: CLAUDE.md (or AGENTS.md) at its top, if there is one. */
 function folderInstructions(folder?: string): string {
   if (!folder) return '';
   for (const name of ['CLAUDE.md', 'AGENTS.md']) {
@@ -344,7 +344,7 @@ async function converse(o: {
       const def = offered.find((t) => t.name === call.name);
       return def ? runTool(def, args, `${o.idPrefix}:${round}:${call.index}`, chat, send, signal, c, model) : Promise.resolve({ text: `Error: there is no tool named ${call.name}.` } as ToolOut);
     };
-    // Like Claude Code: agents asked for in the same turn work at the same time; everything else runs in order.
+    // agents asked for in the same turn work at the same time; everything else runs in order.
     const results: ToolOut[] = new Array(calls.length);
     await Promise.all(calls.map((call, k) => (call.name === 'agent' ? run(call).then((r) => { results[k] = r; }) : null)));
     for (let k = 0; k < calls.length; k++) if (calls[k].name !== 'agent') results[k] = await run(calls[k]);
@@ -354,7 +354,7 @@ async function converse(o: {
   return lastSaid;
 }
 
-/** A mode from the window; Bypass only when it is allowed in Settings (like Claude), else Manual. */
+/** A mode from the window; Bypass only when it is allowed in Settings, else Manual. */
 function validMode(m: unknown): Mode {
   if (m === 'bypass') return readData().settings?.allowBypass === true ? 'bypass' : 'ask';
   return m === 'auto' || m === 'edits' || m === 'plan' ? m : 'ask';
@@ -392,7 +392,7 @@ ipcMain.handle('chat:start', async (e, reqId: unknown, req: { model?: unknown; s
     effort: typeof req.effort === 'string' && ['low', 'medium', 'high', 'xhigh', 'max'].includes(req.effort) ? req.effort : undefined,
     memory: req.memory !== false, hint: typeof req.hint === 'string' ? req.hint.slice(0, 500) : undefined, research: req.research === true,
   };
-  if (chat.research) chat.effort ??= 'high'; // research thinks harder by default, like Claude's
+  if (chat.research) chat.effort ??= 'high'; // research thinks harder by default
   const ac = new AbortController();
   streams.set(reqId, ac);
   const [provider, model] = splitModel(req.model);

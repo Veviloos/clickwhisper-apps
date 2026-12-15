@@ -179,7 +179,7 @@ JSON.stringify(names)`;
 export const requestScreenScript = `ObjC.import('CoreGraphics'); try { $.CGRequestScreenCaptureAccess(); } catch (e) {} 'ok'`;
 
 /*
- * With pid, events go straight to that app (CGEventPostToPid), like the Claude app's background tools: the app is not
+ * With pid, events go straight to that app (CGEventPostToPid): the app is not
  * brought forward and the person's own pointer and window stay as they are. Without pid, they go to the whole session.
  */
 const SEND = 'const send = (e) => (PID ? $.CGEventPostToPid(PID, e) : $.CGEventPost(0, e));';

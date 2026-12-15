@@ -1,12 +1,15 @@
 # Clickwhisper sync
 
-Keeps your chats, projects, memory and settings the same in the Clickwhisper app on the Mac and on Android.
+This small server keeps your chats, projects, memory and settings the same on your Mac and your phone.
+You run it yourself, on any Linux machine that is always on (a cheap cloud server is plenty).
 
-- **End-to-end encrypted.** The apps encrypt every item (AES-256-GCM) with a key that never leaves your devices.
-  The server stores only encrypted blobs and random ids. It cannot read your chats.
-- **One owner.** The first device that pairs takes the server (`CW_SYNC_MAX_ACCOUNTS=1`). Others get "Unknown token".
-- **Nothing to the Mac.** The Mac and the phone connect out to the server. The server never connects to them.
-- No dependencies. Node 18 or newer.
+- **It can't read your data.** Your devices encrypt everything (AES-256-GCM) before sending it, with a key that only
+  they have. The server just stores scrambled blobs under random names.
+- **It's yours alone.** The first device that connects becomes its owner. Anyone else is turned away.
+- **It never reaches into your devices.** Your Mac and your phone connect to it, never the other way round.
+- **It's tiny.** One file, no dependencies, Node 18 or newer.
+
+The apps only talk to it over HTTPS. Below are two easy ways to add that, and a free one if you have no domain.
 
 ## Install on a Linux server
 

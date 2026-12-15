@@ -1,4 +1,4 @@
-/* Skills and plugins, like the Claude app: a skill is a folder with SKILL.md that the model reads only when a task needs it;
+/* Skills and plugins: a skill is a folder with SKILL.md that the model reads only when a task needs it;
    a plugin bundles skills, "/" commands and connectors. Both live in the app's data folder. */
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';

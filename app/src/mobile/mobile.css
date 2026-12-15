@@ -1,4 +1,4 @@
-/* Clickwhisper for Android: the Claude app's layout for phones, in Clickwhisper's colours (mobile/Shell.tsx). */
+/* Clickwhisper for Android: a phone layout in Clickwhisper's colours (mobile/Shell.tsx). */
 .m-app {
   --m-top: #08090A; --m-sheet: var(--side); --m-round: var(--elev2);
   position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--m-top);

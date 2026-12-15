@@ -15,7 +15,7 @@ export type ToolResult = {
 export type Answer = 'once' | 'always' | 'deny';
 export type Ask = { title: Label; text?: string; always?: Label };
 
-/** Permission modes, like Claude Code: auto (a check decides), ask = Manual, accept edits, plan (read only until approved), bypass. */
+/** Permission modes: auto (a check decides), ask = Manual, accept edits, plan (read only until approved), bypass. */
 export type Mode = 'auto' | 'ask' | 'edits' | 'plan' | 'bypass';
 
 export type Ctx = {

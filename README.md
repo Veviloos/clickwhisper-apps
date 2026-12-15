@@ -6,68 +6,108 @@
   </picture>
 </h1>
 
-**Clickwhisper apps** for Mac and Android.
-
-
-A chat app for Mac and Android that works with your own model keys, and can act on your Mac when you let it:
-open pages in Chrome, click and type in apps, work in a project folder. The two apps stay in sync through a small
-server you run yourself, with everything end-to-end encrypted.
+**An AI chat app for your Mac and your Android phone, using your own API key.**
+Ask it something, and it answers. Ask it to do something on your Mac, like open a page in Chrome or fill in a form,
+and it does it, but it asks you first.
 
 [![CI](https://github.com/Veviloos/clickwhisper-apps/actions/workflows/ci.yml/badge.svg)](https://github.com/Veviloos/clickwhisper-apps/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-![Platforms: macOS, Android](https://img.shields.io/badge/platforms-macOS%20%7C%20Android-lightgrey.svg)
+![Mac and Android](https://img.shields.io/badge/runs%20on-Mac%20%7C%20Android-lightgrey.svg)
 
-This is early software, tested on a few devices so far. Read [Limitations](#limitations) before you
-rely on it.
+> Clickwhisper is new. It works well for us, but it has only been used on a few devices so far. Please read
+> [what it can't do yet](#what-it-cant-do-yet) before you trust it with anything important.
 
-## What is in this repository
+## What you can do with it
+
+- **Chat with the AI you choose.** Claude, OpenAI's GPT models, Gemini, models through OpenRouter, or a model running on your
+  own computer. You bring your own key, so you pay the provider directly and nothing goes through us.
+- **Let it search the web** and show where each fact came from. Turn on **Research** and it reads many sources and
+  writes you a full report.
+- **Let it work on your Mac.** It can use your Chrome, click and type in your apps, and work on files in a folder you
+  pick. Before anything that changes something, it stops and asks: **Allow**, **Always**, or **Deny**.
+- **Pick up on your phone where you left off.** Your chats, projects and settings are the same on the Mac and the
+  phone. While your Mac is on, the phone can use it too: ask from the couch, and the Mac does the clicking.
+- **Keep things organised** with projects, a memory you can see and edit, and documents and pages it makes for you
+  in a panel next to the chat.
+
+It speaks English and Greek, and comes in light and dark.
+
+## Get it
+
+### On a Mac
+
+You need a Mac with Apple silicon (M1 or newer).
+
+1. Go to the [latest release](https://github.com/Veviloos/clickwhisper-apps/releases/latest) and download
+   `Clickwhisper-…-mac.zip`.
+2. Open the zip and drag **Clickwhisper** into your **Applications** folder.
+3. Open it. The first time, macOS will warn you, because the app isn't signed by Apple. Go to
+   **System Settings → Privacy & Security**, scroll down, and click **Open Anyway**.
+4. In Clickwhisper, open **Settings → Providers** and paste your API key.
+
+That's it, you can start chatting.
+
+**Want it to use Chrome?** Install [Clickwhisper for Chrome](https://github.com/Veviloos/clickwhisper-extension) too.
+**Want it to use your apps?** The first time it tries, macOS asks you to allow Clickwhisper under *Screen Recording*
+and *Accessibility*. You can say no; everything else still works.
+
+### On an Android phone
+
+1. On your phone, open the [latest release](https://github.com/Veviloos/clickwhisper-apps/releases/latest) and
+   download `Clickwhisper-….apk`.
+2. Open the file. Android asks whether your browser may install apps: allow it, then tap **Install**.
+3. Add your API key in **Settings → Providers**, or connect to your Mac (below) and it comes over by itself.
+
+### Connecting your phone and your Mac
+
+To keep both in sync, you need a small sync server of your own, for example on a cheap cloud server or a computer
+that is always on. Everything is encrypted on your devices before it leaves them, so the server can't read your chats.
+
+1. Set up the server: it's one file, and [sync/README.md](sync/README.md) walks you through it.
+2. On the Mac: **Settings → Sync**, type the server's address, and press **Connect**. A QR code appears.
+3. On the phone: **Settings → Sync → Scan code**, and point the camera at the QR code.
+
+You only do this once. Sync works while Clickwhisper is open on the Mac.
+
+## Staying safe
+
+- **It asks before it acts.** Sending, submitting, deleting, running commands, opening a new website, or using one of
+  your apps for the first time: you'll see a card with **Allow**, **Always** and **Deny**. Nothing happens until you
+  tap one.
+- **Auto mode is a helper, not a guarantee.** In Auto mode, the AI lets clearly harmless steps through on its own and
+  asks about the rest. It can misjudge. For anything important, keep it on **Manual**.
+- **Your keys stay yours.** They're stored encrypted on your devices and sent only to the provider you chose.
+- **Your sync server can't read anything.** It only ever sees scrambled data.
+- **Treat it like your own account.** Anyone who can use your unlocked Mac or phone can use Clickwhisper as you.
+
+Found a security problem? Please tell us privately: see [SECURITY.md](SECURITY.md).
+
+## What it can't do yet
+
+- **Mac and Android only.** No Windows, Linux or iPhone app for now.
+- **Not signed by Apple, not on Google Play.** That's why you see the warnings during install.
+- **The phone needs your Mac to be on** for anything that uses the Mac (Chrome, your apps, coding in a folder). On its
+  own, the phone still chats, searches and remembers.
+- **Some connectors can't log in yet.** Services that need you to sign in with Google or similar (like Gmail or
+  Drive) don't work yet. Ones that use a token do.
+- **No voice.** You type, it types back.
+
+## For developers
+
+<details>
+<summary>Build it yourself, run the tests, see how it's put together</summary>
+
+### What's in here
 
 | Folder | What it is |
 |---|---|
-| [`app/`](app) | The app. One React and TypeScript code base, packaged with Electron for macOS and with Capacitor for Android. |
-| [`sync/`](sync) | The sync server: one Node file with no dependencies. It stores only encrypted data. |
+| [`app/`](app) | The app itself. One React and TypeScript code base, packaged with Electron for the Mac and Capacitor for Android. |
+| [`sync/`](sync) | The sync server: a single Node file with no dependencies. It stores only encrypted data. |
 
-The browser part, a Chrome extension and a small "bridge" program, lives in
-[clickwhisper-extension](https://github.com/Veviloos/clickwhisper-extension). The Mac app uses it for Chrome; it also
-lets you send tasks from Telegram.
+The Chrome extension and its helper ("bridge") live in
+[clickwhisper-extension](https://github.com/Veviloos/clickwhisper-extension).
 
-## Features
-
-**On the Mac**
-
-- **Chats** that stream as they are written, with Markdown, code blocks, attachments (images and text files), retry,
-  copy and read aloud.
-- **Your own providers and keys**: Anthropic, OpenAI, Google Gemini, OpenRouter, any OpenAI-compatible server, and
-  Ollama. Keys are encrypted, with the encryption key kept in your macOS keychain. You pick the model and, for Claude,
-  the effort.
-- **Web search** with Claude models (Anthropic's web search), with the source shown as a small chip after each
-  sentence it backs.
-- **Research**: many searches (up to 30) and a full report with sources, saved as an artifact.
-- **Projects** with their own instructions and files.
-- **Memory** that the model keeps across chats, which you can see, edit and switch off.
-- **Artifacts** (pages, documents, diagrams, code) in a panel beside the chat.
-- **Connectors** (MCP servers, remote or local), **skills** and **plugins**, with a `/` menu in the message box.
-- **Chrome**: the model can do tasks in your real Chrome through the Clickwhisper extension.
-- **Using the Mac**: screenshots of an app's window, clicks, typing and scrolling, in the background where the app
-  allows it.
-- **Code**: a session per project folder, with file tools, commands, a task list, helper agents that only read, and
-  your `CLAUDE.md` or `AGENTS.md`. Permission modes: Manual, Accept edits, Plan, Auto, and Bypass (off unless you allow
-  it in Settings).
-- **Asking first.** Anything that changes something asks you with Allow / Always / Deny. In Auto mode a quick model
-  check lets clearly safe steps through and asks about the rest. Dangerous commands always ask.
-- English and Greek, light and dark.
-
-**On Android**
-
-- The same chats, projects, memory, settings and keys, synced with the Mac.
-- Chats run on the phone, straight to your provider: memory, artifacts, web search and Research work there.
-- **While your Mac is connected**, the phone's chats can use the Mac's Chrome and the Mac itself, like the desktop
-  app. Each step shows "on <your Mac>", and its Allow / Always / Deny questions appear on the phone.
-- Code sessions continue from the phone and run on the Mac.
-- Incognito chats, which are not saved, synced or added to memory.
-- Pairing with the Mac by scanning a QR code.
-
-## How it fits together
+### How the pieces talk
 
 ```
    Android app ──┐                        ┌── Mac app ── bridge ── Chrome extension ── Chrome
@@ -76,21 +116,16 @@ lets you send tasks from Telegram.
                       (yours; sees only
                        encrypted data)
 
-   Each app calls your model provider directly with your key.
+   Each app talks to your AI provider directly, with your key.
 ```
 
-- Each device encrypts every record (a chat, a project, the settings, the keys) with AES-256-GCM before it leaves. The
-  key is made on the Mac and reaches the phone only through the QR code. The server cannot read anything.
-- The phone and the Mac only connect out to the server. Nothing connects in to the Mac.
-- When a phone chat needs Chrome or the Mac, the phone sends that one tool call through the server; the Mac runs it,
-  asks you on the phone where it needs to, and sends back the result. The model and the conversation stay on the phone.
-- Sync works while the Mac app is open.
+- Every record (a chat, a project, the settings, the keys) is encrypted with AES-256-GCM on the device. The key is
+  made on the Mac and reaches the phone only through the QR code.
+- The phone and the Mac only ever connect out to the server. Nothing connects in to your Mac.
+- When a phone chat needs Chrome or the Mac, the phone sends just that one step through the server. The Mac does it,
+  asks you on the phone if it needs to, and sends back the result. The conversation itself stays on the phone.
 
-## Install
-
-There are no signed downloads yet: you build the apps yourself.
-
-### Mac
+### Build the Mac app
 
 You need macOS on Apple silicon and Node 24.
 
@@ -98,90 +133,53 @@ You need macOS on Apple silicon and Node 24.
 git clone https://github.com/Veviloos/clickwhisper-apps
 cd clickwhisper-apps/app
 npm ci
-npm run build      # runs the unit tests, type-checks and builds
-npm run package    # → release/Clickwhisper-darwin-arm64/Clickwhisper.app
+npm run build      # runs the tests, type-checks and builds
+npm run package    # makes release/Clickwhisper-darwin-arm64/Clickwhisper.app
 ```
 
-Move `Clickwhisper.app` to `~/Applications`. The app is not signed by Apple, so the first time right-click it and
-choose **Open**.
+macOS remembers the Screen Recording and Accessibility permissions by the app's signature. If you rebuild often,
+sign every build with the same certificate, so you only grant them once: in **Keychain Access → Certificate Assistant
+→ Create a Certificate**, make a self-signed **Code Signing** certificate called `Clickwhisper Local`, then after each
+build run `codesign --force --deep -s "Clickwhisper Local" ~/Applications/Clickwhisper.app`.
 
-macOS ties the permissions for screen recording and accessibility to an app's signature. If you sign each build with
-the same certificate, you grant them once:
+### Build the Android app
 
-1. In **Keychain Access → Certificate Assistant → Create a Certificate**, make a self-signed certificate named
-   `Clickwhisper Local` of type **Code Signing**.
-2. After each build: `codesign --force --deep -s "Clickwhisper Local" ~/Applications/Clickwhisper.app`
-
-Then add your provider in **Settings → Providers**. For Chrome, install
-[clickwhisper-extension](https://github.com/Veviloos/clickwhisper-extension) (bridge and extension).
-
-### Android
-
-You need Node 24, JDK 21, the Android SDK (platform 37, build-tools) and ImageMagick.
+You need Node 24, JDK 21, the Android SDK (platform 37 and build tools) and ImageMagick.
 
 ```sh
-# Once: your own release key, kept outside the repository.
+# Once: make your own signing key, and keep it somewhere safe outside the repository.
 keytool -genkeypair -keystore ~/.clickwhisper/android.jks -alias clickwhisper -keyalg RSA -keysize 4096 -validity 10000
 
 cd clickwhisper-apps/app
 npm ci
 ANDROID_HOME=~/Android/Sdk CW_KEYSTORE=~/.clickwhisper/android.jks CW_KEYSTORE_PASSWORD='…' npm run android
-# → release/Clickwhisper-<version>.apk
+# makes release/Clickwhisper-<version>.apk
 ```
 
-Install the APK on your phone (allow installs from that source). Keep the key: updates must be signed with the same
-one, or Android refuses to install them over the old version.
+Keep that key. Android only installs an update over an older version if both are signed with the same key.
 
-### Sync
+### Releases
 
-1. Run the server on a machine you control, behind HTTPS. See [sync/README.md](sync/README.md) (systemd, Caddy or a
-   Cloudflare tunnel).
-2. On the Mac: **Settings → Sync**, enter the server's address and press **Connect**.
-3. On the phone: **Settings → Sync → Scan code**, and scan the QR code shown on the Mac.
+Pushing a tag like `v0.15.2` builds the Mac app on GitHub and publishes it as a release. The APK is added too when
+the repository has the signing key as the secrets `ANDROID_KEYSTORE_B64` and `ANDROID_KEYSTORE_PASSWORD`; otherwise
+attach it to the release by hand.
 
-The first device that pairs owns the server. Others are refused.
-
-## Safety and privacy
-
-- **Your keys, your provider.** Requests go from the app straight to the provider you set up. Nothing goes to us.
-- **Asks before acting.** Sending, submitting, deleting, running commands, opening new sites in Chrome and using
-  each app on the Mac all ask first. Answers you give with "Always" apply where they say (a site, an app).
-- **Auto is a model's judgment.** In Auto mode a model decides whether a step is clearly safe. It can be wrong. Use
-  Manual for anything that matters.
-- **The sync server sees nothing readable.** It stores encrypted records under random ids. Losing it loses nothing
-  but sync; the data stays on your devices.
-- **Your Mac account and your phone.** Anyone who can use your unlocked Mac account or phone can use the app as you.
-  The sync key is in your Mac's keychain and in the phone app's private storage.
-
-Found a security problem? See [SECURITY.md](SECURITY.md).
-
-## Limitations
-
-- **Early.** Tested on one Mac and two Android phones. Expect rough edges.
-- **macOS on Apple silicon and Android only.** No Windows, Linux or iPhone app.
-- **No signed releases.** You build and sign the apps yourself.
-- **Sync and Mac tools need the Mac app open.** When it is closed, the phone works on its own without Chrome or the
-  Mac.
-- **Connectors cannot sign in with OAuth yet** (for example Gmail or Drive). Servers with a token or a local command
-  work.
-- **Using the Mac** needs Screen Recording and Accessibility for Clickwhisper, and some apps ignore input while in the
-  background; then the app brings them to the front.
-- **No voice input.**
-
-## Development
+### Tests
 
 ```sh
-cd app && npm ci && npm run build        # unit tests, type-check, build (Mac)
-cd sync && node --test test/*.test.mjs   # sync server tests
+cd app && npm run build                  # unit tests, type-check, build
+cd sync && node --test test/*.test.mjs   # sync server
 ```
 
-`app/electron/` is the Mac side (main process, tools, sync), `app/src/` the interface shared by both apps, and
-`app/src/mobile/` what only Android uses. More in [app/README.md](app/README.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
-Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+`app/electron/` is the Mac side, `app/src/` the screens both apps share, and `app/src/mobile/` what only Android uses.
+More in [app/README.md](app/README.md) and [CONTRIBUTING.md](CONTRIBUTING.md). Every change is in
+[CHANGELOG.md](CHANGELOG.md).
 
 The first version of the Mac app was generated with [Craft Anything](https://github.com/storytold/craft-anything) in
 clean-room mode, from written descriptions only. No code, text or graphics from other apps were used.
 
+</details>
+
 ## License
 
-[Apache-2.0](LICENSE). Copyright 2026 Clickwhisper contributors.
+[Apache-2.0](LICENSE). Free to use, change and share. Copyright 2026 Clickwhisper contributors.

@@ -171,7 +171,7 @@ const FILE_OPS = new Set(['mkdir', 'touch', 'mv', 'cp']);
 /** A path argument that stays inside the folder: relative, no "..", no ~ or $. */
 const localArg = (arg: string) => !/^[/~]/.test(arg) && !arg.split('/').includes('..') && !arg.includes('$');
 /**
- * Like Claude Code's "Accept edits": read-only commands, and the common file commands (mkdir, touch, mv, cp) on paths inside
+ * "Accept edits": read-only commands, and the common file commands (mkdir, touch, mv, cp) on paths inside
  * the folder, run without asking. Only plain commands count (no chaining, pipes or redirection); options that write
  * (git --output, find -delete/-exec/-fprint…) still ask.
  */

@@ -1,5 +1,5 @@
 /*
- * Clickwhisper for Android: laid out like the Claude app for Android, in Clickwhisper's colours.
+ * Clickwhisper for Android: laid out, in Clickwhisper's colours.
  * Tabs at the bottom (Chats, Projects, Code, Artifacts), a drawer with pinned and recent chats, a pill-shaped composer,
  * the model as a sheet from the bottom. The chat itself, projects, settings and artifacts are the Mac app's own parts.
  */
@@ -71,7 +71,7 @@ export function MobileShell({ m }: { m: MobileModel }) {
     <button className={'m-round' + (on ? ' on' : '')} onClick={onClick} aria-label={label} title={label}><Icon d={d} size={22} /></button>
   );
   const menuBtn = iconBtn(I.menu, t('Menu'), () => setDrawer(true));
-  // Like the Claude app: the model is a small button inside the message box ("Opus 5.5 Medium").
+  // the model is a small button inside the message box ("Opus 5.5 Medium").
   const cur = m.picker.models.find((x) => modelKey(x) === m.picker.value);
   const anth = m.picker.value.startsWith('anthropic:');
   const researchChip = { on: m.research, off: () => m.setResearch(false) };
@@ -269,7 +269,7 @@ function Drawer({ m, onOpen, onNew, onClose, onSettings }: { m: MobileModel; onO
   const needle = q.trim().toLowerCase();
   const list = [...m.chats].filter((c) => !c.incognito && (!needle || c.title.toLowerCase().includes(needle))).sort((a, b) => b.updatedAt - a.updatedAt);
   const pinned = list.filter((c) => c.pinned), recent = list.filter((c) => !c.pinned);
-  // A long press on a chat, like the Claude app: a sheet to pin/unpin or delete it.
+  // A long press on a chat: a sheet to pin/unpin or delete it.
   const [held, setHeld] = useState<Chat | null>(null);
   const press = useRef<{ timer?: ReturnType<typeof setTimeout>; fired?: boolean }>({});
   const hold = (c: Chat) => ({
@@ -358,7 +358,7 @@ function MobileComposer({ onSend, onStop, streaming, placeholder, projects, proj
           {atts.map((a, i) => <AttachmentChip key={i} a={a} onRemove={() => setAtts((x) => x.filter((_, j) => j !== i))} />)}
         </div>
       )}
-      {/* Like the Claude app: a pill at rest; while writing, the text on top and "+", the model and send below. */}
+      {/* a pill at rest; while writing, the text on top and "+", the model and send below. */}
       <div className={'m-composer' + (focused || text || atts.length ? ' open' : '')}>
         <textarea ref={ref} rows={1} value={text} placeholder={placeholder} aria-label={t('Message')} onChange={(e) => setText(e.target.value)}
           onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} />
@@ -402,7 +402,7 @@ function MobileComposer({ onSend, onStop, streaming, placeholder, projects, proj
   );
 }
 
-/** A sheet from the bottom, like the Claude app's: a handle, ✕ and a title. */
+/** A sheet from the bottom: a handle, ✕ and a title. */
 function Sheet({ title, onClose, children }: { title: string; onClose(): void; children: React.ReactNode }) {
   useEscape(true, onClose);
   return (
@@ -456,7 +456,7 @@ function MoreSheet({ m, onClose, onDevices }: { m: MobileModel; onClose(): void;
   );
 }
 
-/** Like the Claude app's "Devices": only the devices connected now (open and syncing), then this one. */
+/** "Devices": only the devices connected now (open and syncing), then this one. */
 export function DeviceRows({ sync }: { sync: MobileModel['sync'] }) {
   const others = sync.devices.filter((d) => d.id !== sync.me && sync.ok && online(d)).sort((a, b) => b.seen - a.seen);
   const status = (ok: boolean, text: string) => <small className="m-status"><span className={'m-dot' + (ok ? ' on' : '')} />{text}</small>;
@@ -484,7 +484,7 @@ function DevicesSheet({ m, onClose }: { m: MobileModel; onClose(): void }) {
   );
 }
 
-/** The model, like the Claude app's sheet: the main models with a line each, then Effort and More models. */
+/** The model sheet: the main models with a line each, then Effort and More models. */
 function ModelSheet({ m, onClose }: { m: MobileModel; onClose(): void }) {
   const p = m.picker;
   const [view, setView] = useState<'main' | 'effort' | 'all'>('main');
@@ -537,7 +537,7 @@ function ModelSheet({ m, onClose }: { m: MobileModel; onClose(): void }) {
   );
 }
 
-/** A project, like the Claude app: instructions, files and memory as three tiles, then its recent chats, then the message box. */
+/** A project: instructions, files and memory as three tiles, then its recent chats, then the message box. */
 function ProjectScreen({ m, p, onBack, onOpenChat, composer }: { m: MobileModel; p: Project; onBack(): void; onOpenChat(id: string): void; composer: React.ReactNode }) {
   const [open, setOpen] = useState<null | 'menu' | 'instructions' | 'files'>(null);
   const [problem, setProblem] = useState('');

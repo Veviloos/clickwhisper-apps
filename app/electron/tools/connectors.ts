@@ -174,7 +174,7 @@ export const connectorTools = (): ToolDef[] => {
       run: async (args, ctx) => {
         const client = live.get(c.id)?.client;
         if (!client) return fail(`The ${c.name} connector is not connected.`);
-        // Like the Claude app: ask before the first use; read-only hints are not trusted.
+        // ask before the first use; read-only hints are not trusted.
         if (!allowed()[c.id]?.includes(tool.name)) {
           const a = await ctx.ask({ title: { t: 'Allow {name} to run?', name: `${c.name}: ${tool.name}` }, text: argsPreview(args), always: { t: 'Always allow' } });
           if (a === 'deny') return fail('The person did not allow this tool.');

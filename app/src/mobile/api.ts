@@ -207,7 +207,7 @@ async function converse(c: Conn, model: string, baseSystem: string, turns: Turn[
   for (let round = 0; round < MAX_ROUNDS; round++) {
     // An incognito chat, or memory turned off (More → Memory), neither reads nor writes memory, like the Mac.
     const memOn = o.memory && (await readMemory()).on;
-    // The Mac's Chrome and computer tools while it is connected, like the Claude app; checked again each round.
+    // The Mac's Chrome and computer tools while it is connected; checked again each round.
     const mac = noTools ? null : liveMac();
     const viaMac: Tool[] = (mac?.tools ?? []).map((m) => ({ ...m, title: () => ({ t: m.name }), mac: mac!, run: async () => ({ ok: false, text: '' }) }));
     const offered = noTools ? [] : [...TOOLS.filter((x) => memOn || x.name !== 'memory'), ...viaMac];

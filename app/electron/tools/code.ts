@@ -12,7 +12,7 @@ ipcMain.handle('code:pickFolder', async (e) => {
   return r.canceled ? null : r.filePaths[0] ?? null;
 });
 
-/* "Add instructions" under a new session, like Claude: the folder's CLAUDE.md, read and saved by the person. */
+/* "Add instructions" under a new session: the folder's CLAUDE.md, read and saved by the person. */
 const isDir = async (f: unknown) => typeof f === 'string' && path.isAbsolute(f) && (await fs.stat(f).catch(() => null))?.isDirectory() === true;
 ipcMain.handle('code:readInstructions', async (_e, folder: unknown) => {
   if (!(await isDir(folder))) return null;
@@ -38,10 +38,10 @@ const inFolder = (f: (a: any, ctx: Ctx, root: string) => Promise<ToolResult>) =>
   try { return await f(a ?? {}, ctx, ctx.folder); } catch (err: any) { return fail(err?.message ?? String(err)); }
 };
 
-/** Asks before a change, showing it as a diff like Claude Code; in "accept edits" mode it goes ahead. */
+/** Asks before a change, showing it as a diff; in "accept edits" mode it goes ahead. */
 async function mayEdit(ctx: Ctx, root: string, shown: string, diff: string) {
   const p = perms(ctx.chatId);
-  // Like Claude Code: only Manual asks before edits inside the folder.
+  // only Manual asks before edits inside the folder.
   if (p.edit || ctx.mode !== 'ask') return true;
   const a = await ctx.ask({ title: { t: 'Allow Clickwhisper to edit files in {name}?', name: path.basename(root) }, text: `${DIFF_MARK}${shown}\n${diff}`, always: { t: 'Always in this chat' } });
   if (a === 'always') p.edit = true;
@@ -164,7 +164,7 @@ export const codeTools: ToolDef[] = [{
     if (!command) return fail('run_command needs a command.');
     const p = perms(ctx.chatId);
     const word = firstWord(command);
-    // Like Claude Code: Bypass runs commands without asking, Accept edits runs read-only and file commands,
+    // Bypass runs commands without asking, Accept edits runs read-only and file commands,
     // Auto asks only when a quick check finds the command not clearly fine. Dangerous ones always ask.
     const skip = !dangerous(command) && (ctx.mode === 'bypass' || (ctx.mode === 'edits' && noAskInEdits(command))
       || (ctx.mode === 'auto' && await ctx.judge(`Run this shell command in the project folder: ${command}`)));
@@ -185,7 +185,7 @@ export const codeTools: ToolDef[] = [{
   }),
 }, {
   name: 'todo_write',
-  description: 'Keep the task list the person sees for this reply (like Claude Code\'s todos): give the whole list each time, '
+  description: 'Keep the task list the person sees for this reply: give the whole list each time, '
     + 'with one task in_progress at a time and finished ones completed. Use it for work with 3 or more steps.',
   schema: { type: 'object', properties: {
     todos: { type: 'array', items: { type: 'object', properties: {

@@ -42,7 +42,7 @@ export type ToolOut = { text: string; image?: { mime: string; data: string } };
  * (see toolTurn), sent after the turns. search: Anthropic's own web search.
  */
 /** effort: Anthropic's output_config.effort (low, medium, high…); left out, the model's own default applies. */
-/** Research, like the Claude app's: many searches, then a full report with sources (with Anthropic's own web search). */
+/** Research: many searches, then a full report with sources (with Anthropic's own web search). */
 export const RESEARCH_SEARCHES = 30;
 export const RESEARCH_NOTE = 'RESEARCH MODE (the person turned on Research): investigate the question in depth before answering. '
   + 'Plan the sub-questions, then use web_search many times (10 to 30 searches: different angles, primary and recent sources, check facts '

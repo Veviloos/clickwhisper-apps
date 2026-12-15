@@ -71,7 +71,7 @@ export function segments(m: Msg): (string | ToolRun)[] {
     const at = Math.min(Math.max(t.at, pos), m.text.length);
     const between = m.text.slice(pos, at).trim();
     const prev = out[out.length - 1];
-    // Like the Claude app: the work of a reply is one line in the chat (its latest step); what the model said
+    // the work of a reply is one line in the chat (its latest step); what the model said
     // in between ("Now the 2.") goes inside as a step, and a click opens the whole progress.
     if (typeof prev === 'object' && sameTool(prev, t)) out[out.length - 1] = merge(prev, t, between);
     else {
@@ -92,12 +92,12 @@ function merge(a: ToolRun, b: ToolRun, said = ''): ToolRun {
     ...a, group: true, task: '', steps: [...asSteps(a), ...(said ? [said] : []), ...asSteps(b)],
     titles: [...(a.titles ?? (a.title ? [a.title] : [])), ...(b.title ? [b.title] : [])],
     ask: b.ask ?? a.ask, where: a.where ?? b.where,
-    // Like Claude: a failed step on the way (then fixed) does not mark the whole work as failed; the last step decides.
+    // a failed step on the way (then fixed) does not mark the whole work as failed; the last step decides.
     done: b.done,
   };
 }
 
-/** Like the Claude app's finished work line: "Ran 2 commands, read 3 files". */
+/** finished work line: "Ran 2 commands, read 3 files". */
 export function summary(titles: Label[]): string {
   const n = (k: string) => titles.filter((x) => x.t === k).length;
   const many = (c: number, one: string, more: string) => (c ? tr(c === 1 ? one : more, { n: c }) : '');

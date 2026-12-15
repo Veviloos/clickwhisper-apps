@@ -2,7 +2,7 @@ export type Attachment = { name: string; kind: 'image' | 'text'; mime: string; d
 /** error: why the reply failed (older versions stored `true` with the message in text). */
 export type Msg = { role: 'user' | 'assistant'; text: string; at: number; attachments?: Attachment[]; streaming?: boolean; stopped?: boolean; error?: string | boolean; tools?: ToolRun[]; cites?: Cite[]; todos?: Todo[] };
 export type Todo = { content: string; status: 'pending' | 'in_progress' | 'completed' };
-/** Like Claude Code: ask before edits, accept edits, or plan first. */
+/** ask before edits, accept edits, or plan first. */
 export type Mode = 'auto' | 'ask' | 'edits' | 'plan' | 'bypass';
 /** Sources backing the text just before `at` (an offset in the reply's text), shown as a chip there. */
 export type Cite = { at: number; sources: Source[] };
@@ -41,7 +41,7 @@ export type Theme = 'system' | 'light' | 'dark';
 export type Settings = { name: string; theme: Theme; defaultModel: string; language: 'en' | 'el'; allowBypass?: boolean; trustedFolders?: string[]; folderModes?: Record<string, Mode>;
   /** Anthropic effort (low, medium, high); unset = the model's default. chatMode: the Chat permission mode new chats start in. */
   effort?: string; chatMode?: Mode;
-  /** Research (+ → Research): many web searches and a full report, like the Claude app's. Kept on until turned off. */
+  /** Research (+ → Research): many web searches and a full report. Kept on until turned off. */
   research?: boolean };
 export type Model = { provider: string; id: string; name: string };
 export type Provider = { id: string; name: string; base: string; needsKey: boolean; needsUrl: boolean; url: string; hasKey: boolean; configured: boolean };

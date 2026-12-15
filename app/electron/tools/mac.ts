@@ -29,7 +29,7 @@ const target = async (ctx: Ctx, p?: { x: number; y: number }): Promise<Target> =
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * Brings the app forward before acting, like the Claude app does: its windows then lie over Clickwhisper's,
+ * Brings the app forward before acting: its windows then lie over Clickwhisper's,
  * and its first click is not spent on making it active (that is how digits went missing in Calculator).
  */
 async function bringForward(app: AppInfo, ctx: Ctx) {
@@ -42,7 +42,7 @@ async function bringForward(app: AppInfo, ctx: Ctx) {
 async function allow(ctx: Ctx, key: string, title: Label, text: string): Promise<boolean> {
   const set = allowed.get(ctx.chatId);
   if (set?.has(key)) return true;
-  // Like the Claude app: one answer per app for the whole chat, not one per click.
+  // one answer per app for the whole chat, not one per click.
   const a = await ctx.ask({ title, text });
   if (a === 'deny') return false;
   allowed.set(ctx.chatId, (set ?? new Set()).add(key));
@@ -98,14 +98,14 @@ async function run(args: any, ctx: Ctx): Promise<ToolResult> {
     return ok(`Open apps: ${(JSON.parse(await jxa(listAppsScript, ctx)) as string[]).join(', ')}`);
   }
   if (act.action === 'screenshot') {
-    // Like the Claude app: the person is asked first; macOS's own permission is checked after.
+    // the person is asked first; macOS's own permission is checked after.
     if (!await allow(ctx, 'screen', { t: 'Allow Clickwhisper to see your screen?' }, 'Take screenshots of the main display to see what is on it.')) {
       return fail('The person did not allow seeing the screen. Do not try again unless they ask.');
     }
     const no = await missing('screen', ctx);
     if (no) return fail(no);
     ctx.step(describe(act));
-    // Like the Claude app: once an app is in use, look at its window only, where it is, without bringing it forward.
+    // once an app is in use, look at its window only, where it is, without bringing it forward.
     const used = lastApp.get(ctx.chatId);
     const win: Win | null = used && !act.screen ? JSON.parse(await jxa(windowScript(used.pid), ctx)) : null;
     return win ? screenshot(ctx, win, used) : screenshot(ctx);
@@ -148,7 +148,7 @@ async function run(args: any, ctx: Ctx): Promise<ToolResult> {
   ctx.step(desc);
   const front = args?.foreground === true;
   if (act.action === 'open_app') {
-    // -g: started (or found) without coming forward, like the Claude app's background tools.
+    // -g: started (or found) without coming forward.
     await exec('/usr/bin/open', front ? ['-b', found!.bundle] : ['-g', '-b', found!.bundle], ctx);
     for (let i = 0; i < 10; i++) {
       const a: AppInfo | null = JSON.parse(await jxa(runningScript(found!.bundle), ctx));
@@ -181,7 +181,7 @@ async function run(args: any, ctx: Ctx): Promise<ToolResult> {
 export const macTools: ToolDef[] = [{
   name: 'computer',
   description: 'See and control apps on the person\'s Mac: take a screenshot, click, type, press keys, scroll, open an app or list the open apps. '
-    + 'Like the Claude app it works in the background: after open_app or a first action, a screenshot shows only that app\'s window (even behind '
+    + 'It works in the background: after open_app or a first action, a screenshot shows only that app\'s window (even behind '
     + 'other windows), and clicks, typing and keys go straight to that app without bringing it forward. x and y are pixels in the latest screenshot.',
   schema: {
     type: 'object',

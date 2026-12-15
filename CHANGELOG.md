@@ -11,15 +11,15 @@ All notable changes to the Clickwhisper apps (Mac and Android) and the sync serv
 - Devices (phone and Mac): only the devices connected now are listed, then this one.
 
 ## app 0.15.0
-- The phone uses the Mac like the Claude app: the chat stays on the phone, and while the Mac is connected its Chrome and computer tools run on the Mac (the block says "on <Mac>"). Permission cards show on the phone, smaller; Allow / Always / Deny and Stop go back to the Mac.
+- The phone uses the Mac: the chat stays on the phone, and while the Mac is connected its Chrome and computer tools run on the Mac (the block says "on <Mac>"). Permission cards show on the phone, smaller; Allow / Always / Deny and Stop go back to the Mac.
 - Removed (replaced by the above): picking a Mac for a chat (0.14.0) and the Mac answering whole chats by itself (0.14.1). Code sessions from the phone still run on the Mac.
 - Phone: the Settings button is a cog (it looked like a sun).
 
 ## app 0.14.1
-- Phone: while a Mac is connected (green dot), chats are answered by the Mac without picking it, like the Claude app; when it is not, the phone answers itself. Devices → This phone keeps a chat on the phone.
+- Phone: while a Mac is connected (green dot), chats are answered by the Mac without picking it; when it is not, the phone answers itself. Devices → This phone keeps a chat on the phone.
 
 ## app 0.14.0
-- Mac tasks from the phone, like the Claude app's Devices: pick the Mac for a chat (the laptop button, or + → More → Devices). The Mac answers it with everything it can do (Chrome, using the Mac, Code, connectors) while Clickwhisper is open there; the phone shows the reply live, and Allow / Deny, Stop and Retry work from the phone. Code sessions continue from the phone on the Mac.
+- Mac tasks from the phone: pick the Mac for a chat (the laptop button, or + → More → Devices). The Mac answers it with everything it can do (Chrome, using the Mac, Code, connectors) while Clickwhisper is open there; the phone shows the reply live, and Allow / Deny, Stop and Retry work from the phone. Code sessions continue from the phone on the Mac.
 - Phone: the three themes fit side by side in Settings → Appearance.
 - Phone: when asked to open apps or browse, the model says to pick the Mac instead of giving steps.
 
@@ -28,12 +28,12 @@ All notable changes to the Clickwhisper apps (Mac and Android) and the sync serv
 - Phone: with Memory off (More → Memory), chats neither read nor save memory, like the Mac.
 
 ## app 0.13.0
-- Research, like the Claude app's: + → Research on the Mac, More → Research on the phone. Up to 30 web searches, high effort, and a full report with sources as an artifact. Needs a Claude model. A chip in the composer shows it is on.
-- Phone: the model chip is in the composer, with a model sheet like Claude's; project page like Claude's; no pinch zoom; the phone's own name in Devices.
+- Research: + → Research on the Mac, More → Research on the phone. Up to 30 web searches, high effort, and a full report with sources as an artifact. Needs a Claude model. A chip in the composer shows it is on.
+- Phone: the model chip is in the composer, with a model sheet; project page; no pinch zoom; the phone's own name in Devices.
 
 ## app 0.12.0
 
-- Android: laid out like the Claude app for Android. Tabs at the bottom (Chats, Projects, Code, Artifacts), a drawer with pinned and recent chats (settings, search, new chat at its foot), a pill-shaped message box with "+" (camera, photos, files, project, More), the model as a sheet from the bottom, round buttons at the top, Android's back button.
+- Android: a phone layout. Tabs at the bottom (Chats, Projects, Code, Artifacts), a drawer with pinned and recent chats (settings, search, new chat at its foot), a pill-shaped message box with "+" (camera, photos, files, project, More), the model as a sheet from the bottom, round buttons at the top, Android's back button.
 - Android: incognito chats (the ghost button): not saved, not synced, no memory.
 - Android "More" sheet: permission mode, devices, web search on/off, memory on/off. Chat header: devices, the chat's artifacts, new chat, ⋯.
 - Devices: each app says "I'm here" about once a minute through Sync, so the phone shows the Mac (by its own name) as "Connected · synced" or "Last seen …", and the Mac shows the phone. Settings → Sync lists them on both.
@@ -75,7 +75,7 @@ All notable changes to the Clickwhisper apps (Mac and Android) and the sync serv
 
 ## app 0.9.0
 
-Chat works like the Claude app:
+Chat:
 - The sidebar has New, Search, Projects, Your library, Plugins, then Pinned and Recents. Each chat has a "···" menu (pin, rename, delete), in the sidebar and next to the title.
 - "+" in the message box: Upload (⌘U), Plugins and Memory on or off.
 - Under the box: the project for a new chat on the left; the model and the permission mode on the right.
@@ -92,12 +92,12 @@ Chat works like the Claude app:
 
 ## app 0.8.0
 
-Code works like the Code tab of the Claude app:
+Code works as a coding tab:
 - A Chat / Code switch at the top of the sidebar. Code has its own sessions (each with its folder); Chat no longer has the folder button.
 - A new session shows the folder, "Local" and the model under the message box, and "Add instructions" (the folder's CLAUDE.md).
 - The first time a folder is used, Clickwhisper asks whether you trust it. Trusted folders are listed in Settings → Code.
 - The "+" menu holds files or photos, add folder, slash commands, plugins and the permission mode (also ⌘⇧M).
-- Permission modes like Claude Code: Auto (default: a quick check by the model lets lower-risk actions through and asks for the rest), Manual, Accept edits (also runs read-only and file commands), Plan, and Bypass permissions once allowed in Settings → Code. The mode is remembered per folder.
+- Permission modes: Auto (default: a quick check by the model lets lower-risk actions through and asks for the rest), Manual, Accept edits (also runs read-only and file commands), Plan, and Bypass permissions once allowed in Settings → Code. The mode is remembered per folder.
 - Settings shows the real version.
 
 ## app 0.7.1
@@ -106,7 +106,7 @@ Code works like the Code tab of the Claude app:
 
 ## app 0.7.0
 
-Like Claude Code, when you work in a folder:
+When you work in a folder:
 - File changes show as a coloured diff (added lines green, removed red), both when Clickwhisper asks to change a file and in the finished steps.
 - Three modes beside the folder (Shift+Tab switches them): Ask before edits, Accept edits, and Plan mode. In Plan mode the model only reads and writes a plan; you approve it, and can let it accept edits for the rest.
 - A live task list under the reply shows what is done, being done and left.
@@ -115,18 +115,18 @@ Like Claude Code, when you work in a folder:
 
 ## app 0.6.2
 
-- Like the Claude app: a Plugins page in the sidebar holds your plugins, skills and connectors, with a filter (All, Plugins, Skills, Connectors). They are no longer in Settings.
+- A Plugins page in the sidebar holds your plugins, skills and connectors, with a filter (All, Plugins, Skills, Connectors). They are no longer in Settings.
 
 ## app 0.6.1
 
 - Found while testing on a Mac: a plugin's skills fold under one line, descriptions show at most two lines, and the add buttons sit at the top of their sections, so a big plugin (like anthropics/skills) no longer pushes them out of reach.
 - The "/" menu also opens when the "/…" text arrives at once (pasted or set by an assistive tool).
-- Like the Claude app, the model you pick is the one new chats start with.
+- The model you pick is the one new chats start with.
 - The model menu fits the window when there is little room above the message box.
 
 ## app 0.6.0
 
-- Skills, like the Claude app: folders with a SKILL.md. The model sees each skill's name and description and reads a skill (the `skill` tool) only when a task needs it. Add one from a .skill/.zip file or a folder; switch each on or off.
+- Skills: folders with a SKILL.md. The model sees each skill's name and description and reads a skill (the `skill` tool) only when a task needs it. Add one from a .skill/.zip file or a folder; switch each on or off.
 - Plugins (Claude Code plugin layout): skills, "/" commands and connectors in one package. Install from GitHub (owner/repo, or a /tree/branch/folder address) or from a file or folder. A plugin's connectors are added switched off, so their command is seen before it runs.
 - "/" in the message box opens the commands and skills that are on; "/command words" sends the command's prompt with the words put in, while the chat shows what was typed.
 - Settings: Connectors, Skills and Plugins are together under Capabilities; adding a connector opens from a button.
@@ -134,7 +134,7 @@ Like Claude Code, when you work in a folder:
 
 ## app 0.5.0
 
-- Use the Mac works in the background, like the Claude app: once an app is in use, screenshots show only its window (even behind other windows), and clicks, typing, keys and scrolling go straight to that app without bringing it forward. open_app starts an app without bringing it forward.
+- Use the Mac works in the background: once an app is in use, screenshots show only its window (even behind other windows), and clicks, typing, keys and scrolling go straight to that app without bringing it forward. open_app starts an app without bringing it forward.
 - `screen: true` takes the whole display; `foreground: true` is a fallback for apps that ignore events in the background (it brings the app forward and types through System Events).
 
 ## app 0.4.11
@@ -153,7 +153,7 @@ Like Claude Code, when you work in a folder:
 
 ## app 0.4.8
 
-- Like the Claude app: all the tool work of a reply is one line in the chat showing the latest step; what the model says between steps goes inside it, and a click opens the whole progress. Only the final answer stays in the chat.
+- All the tool work of a reply is one line in the chat showing the latest step; what the model says between steps goes inside it, and a click opens the whole progress. Only the final answer stays in the chat.
 
 ## app 0.4.7
 
@@ -199,7 +199,6 @@ Like Claude Code, when you work in a folder:
   screen permission stopped it before the card); the list of open apps works on a real Mac.
 - `app/` 0.4.2: no more keychain password question after every update. Keys are encrypted with a master key kept in
   the login keychain through Apple's `security` tool (AES-256-GCM); the old file is moved over once.
-- `app/` 0.4.3: using the Mac asks once per app for the whole chat (like the Claude app), not before every click; a
+- `app/` 0.4.3: using the Mac asks once per app for the whole chat, not before every click; a
   click is matched to the app window under it, not to the Dock that lies over the whole screen.
-- `app/` 0.4.4: several uses of the same tool in a row (e.g. clicks on the Mac) show as one block with all the steps,
-  like the Claude app.
+- `app/` 0.4.4: several uses of the same tool in a row (e.g. clicks on the Mac) show as one block with all the steps.
