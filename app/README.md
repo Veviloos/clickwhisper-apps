@@ -1,43 +1,33 @@
-# Clickwhisper for Mac (early)
+# app
 
-A desktop app for Clickwhisper: Electron, React and TypeScript, in the logo's colours with light and dark themes.
+The Clickwhisper app: one React and TypeScript code base for macOS (Electron) and Android (Capacitor). For what it
+does and how to install it, see the [main README](../README.md).
 
-**State (0.4.0):** chat window and sidebar with past chats; answers stream word by word with a Stop button and show
-Markdown (bold, lists, tables, code with a copy button); attachments (images and text files, by paperclip or
-drag-and-drop); Projects (name, custom instructions, files, used by their chats); providers in Settings: Anthropic,
-OpenAI, Google Gemini, OpenRouter, any OpenAI-compatible server and Ollama, each with its own key kept encrypted with
-macOS's safe storage, and a model picker with each provider's real models. Without a key it gives sample replies.
-The model can use Chrome inside the chat through the bridge and the extension (tool `use_chrome`, see
-`docs/protocol.md`): its steps show in a "Use Chrome" block and approvals as Allow / Always for this site / Deny.
-With Anthropic models it searches the web first (Anthropic's web search tool, charged per search by Anthropic and
-turned on in the Anthropic Console), and uses Chrome only when a task needs a real browser. Each source shows as a small
-chip with the site's name right after the sentence it backs.
-The interface is in English or Greek (Settings → General). Steps and approval questions from the bridge and the
-extension stay in English.
-`npm run package` builds `release/Clickwhisper-darwin-arm64/Clickwhisper.app` with its own icon. The app is not signed:
-the first time, right-click it and choose Open.
+## Layout
 
-Tested by its builder only against a local stand-in server, not with real keys. Attached images are stored in the chat
-history, so many large images make that file big.
+| Path | What is there |
+|---|---|
+| `src/` | The interface, shared by both apps: chats, settings, projects, artifacts, plugins, i18n (English, Greek). |
+| `src/mobile/` | Android only: the phone layout (`Shell.tsx`) and `api.ts`, which gives the interface the same `window.api` the Mac gets from Electron, with storage in IndexedDB and sync over Android's own HTTP. |
+| `electron/` | Mac only: the main process (`main.ts`), providers, sync (`sync.ts`) and the tools in `electron/tools/` (Chrome, using the Mac, Code, memory, artifacts, connectors, skills). `sync-core.ts` and `providers.ts` are shared with the phone. |
+| `android/` | The Capacitor Android project. |
+| `scripts/` | Icons, packaging and `android.sh` (the signed APK). |
 
-0.4.0 adds: using the Mac (screenshots, clicks, typing; asks per app), memory (Settings → Memory), connectors (MCP
-servers, Settings → Connectors), artifacts in a side panel, and Code (a folder per chat with file tools and commands).
-Every action that changes something asks first in the chat. The tools live in `electron/tools/` (one file each, with the
-shared contract in `types.ts`).
-
-Not there yet: OAuth sign-in for connectors (e.g. Gmail, Drive), the Telegram sync. Using the Mac has only been tested
-in code, not yet on a real Mac.
-
-The app was generated with [Craft Anything](https://github.com/storytold/craft-anything) in clean-room mode:
-it was given written descriptions only. No code, text or graphics from other apps were used.
-
-## Run it
+## Commands
 
 ```sh
-cd app
 npm ci
-npm run build
-npx electron .        # or: npm run package
+npm run build      # unit tests (*.test.mts), icon, type-check, Vite and Electron builds
+npx electron .     # run the Mac app from the build
+npm run package    # release/Clickwhisper-darwin-arm64/Clickwhisper.app
+npm run android    # release/Clickwhisper-<version>.apk (needs CW_KEYSTORE, see scripts/android.sh)
 ```
 
-`npm run build` runs the unit tests (in `src/` and `electron/`, including the tool libraries), makes the icon, type-checks and builds into `dist/` and `dist-electron/`.
+## Conventions
+
+- Every tool that changes something asks through the permission card (`ctx.ask`). Its contract is in
+  `electron/tools/types.ts`.
+- Sync records are encrypted on the device (`electron/sync-core.ts`). Kinds: `chat:`, `project:`, `settings`,
+  `memory`, `providerUrls`, `keys`, `device:`, and the short-lived `call:` / `callev:` / `answer:` / `stop:` that let a
+  phone chat use the Mac's tools.
+- New interface text goes through `t()`, with its Greek line in `src/i18n.ts`.

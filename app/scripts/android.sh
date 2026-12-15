@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Builds the signed Android app: web build → Capacitor sync → Gradle release → release/Clickwhisper-<version>.apk.
 # Needs: Node 24+ (Capacitor CLI), JDK 21, ANDROID_HOME (default /opt/android-sdk), ImageMagick `convert` for the icons,
-# and the release key outside the repo: CW_KEYSTORE (default /home/claude/keys/clickwhisper-android.jks) with its
-# password in CW_KEYSTORE_PASSWORD or in the file CW_KEYSTORE_PASSWORD_FILE (default …/android-keystore.txt).
+# and your own release key outside the repo: CW_KEYSTORE (path of the .jks, alias "clickwhisper") with its password in
+# CW_KEYSTORE_PASSWORD or in the file CW_KEYSTORE_PASSWORD_FILE (default: android-keystore.txt next to the .jks).
+# Make one once with: keytool -genkeypair -keystore ~/.clickwhisper/android.jks -alias clickwhisper -keyalg RSA -keysize 4096 -validity 10000
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export ANDROID_HOME="${ANDROID_HOME:-/opt/android-sdk}"
-export CW_KEYSTORE="${CW_KEYSTORE:-/home/claude/keys/clickwhisper-android.jks}"
+: "${CW_KEYSTORE:?Set CW_KEYSTORE to your release key (.jks), see the top of this file}"
+export CW_KEYSTORE
 if [ -z "${CW_KEYSTORE_PASSWORD:-}" ]; then
   CW_KEYSTORE_PASSWORD="$(cat "${CW_KEYSTORE_PASSWORD_FILE:-$(dirname "$CW_KEYSTORE")/android-keystore.txt}")"
 fi

@@ -1,0 +1,22 @@
+# Dependencies and build output
+node_modules/
+dist/
+dist-electron/
+release/
+coverage/
+
+# Signing keys and secrets. Never commit these.
+*.jks
+*.keystore
+*.pem
+*.key
+*.p12
+.env
+.env.*
+secrets.env
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+*.log
