@@ -225,14 +225,28 @@ export async function applyConnectors(v: ConnectorsRec) {
     const b = before.find((x) => x.id === c.id);
     return !!b && JSON.stringify(b) === JSON.stringify(c) && JSON.stringify(sec[c.id] ?? {}) === JSON.stringify(v.secrets?.[c.id] ?? {});
   };
+  // A local command runs programs on this Mac, so sync can never start one: a command that is new here, or whose
+  // command, arguments or environment changed, arrives switched off, and only someone at this Mac turns it on
+  // (Plugins → Connectors shows the command). The phone can turn one off, not on.
+  let held = false;
+  const list = v.list.map((c) => {
+    if (c.url || !c.enabled) return c;
+    const b = before.find((x) => x.id === c.id);
+    const same = !!b && !b.url && b.command === c.command && JSON.stringify(b.args ?? []) === JSON.stringify(c.args ?? [])
+      && JSON.stringify(sec[c.id]?.env ?? {}) === JSON.stringify(v.secrets?.[c.id]?.env ?? {});
+    if (same && b!.enabled) return c;
+    held = true;
+    return { ...c, enabled: false };
+  });
   const quiet = onChange;
   onChange = () => {}; // what came from the phone is not sent back to it
   try {
-    store.writeData({ connectors: v.list, connectorAllowed: v.allowed ?? {} });
+    store.writeData({ connectors: list, connectorAllowed: v.allowed ?? {} });
     if (secretsAvailable() && v.secrets) writeSecrets(v.secrets);
   } finally { onChange = quiet; }
-  for (const c of before) if (!v.list.some((x) => x.id === c.id)) await disconnect(c.id);
-  for (const c of v.list) if (!same(c)) await connect(c);
+  if (held) onChange(); // the phone sees them off
+  for (const c of before) if (!list.some((x) => x.id === c.id)) await disconnect(c.id);
+  for (const c of list) if (!same(c)) await connect(c);
 }
 
 /**

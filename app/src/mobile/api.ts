@@ -614,6 +614,7 @@ const IPC: Record<string, (...a: any[]) => any> = {
   },
   'connectors:toggle': async (id: string, enabled: boolean) => {
     const v = await readConnectors();
+    if (enabled && !v.list.find((c) => c.id === id)?.url) throw new Error('A local command runs programs on your Mac, so it is turned on there (Plugins → Connectors).');
     v.list = v.list.map((c) => (c.id === id ? { ...c, enabled: !!enabled } : c));
     await writeConnectors(v);
     await refreshConns();

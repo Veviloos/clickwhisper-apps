@@ -4,6 +4,11 @@ All notable changes to the Clickwhisper apps (Mac and Android) and the sync serv
 [Semantic Versioning](https://semver.org/). Until 2026-12-15 this code lived in the `app/` and `sync/` folders of
 [clickwhisper-extension](https://github.com/Veviloos/clickwhisper-extension); its history came along.
 
+## app 0.16.1
+- Safety: a connector that runs a local command, arriving through sync, now comes to the Mac switched off when it is new
+  or its command, arguments or environment changed. Only someone at the Mac turns it on (Plugins → Connectors shows the
+  command); the phone can turn such a connector off, not on. Before, it started at once. Found by a review before install.
+
 ## app 0.16.0
 - Connectors you sign in to, like in the Claude app: a list of 26 ready ones (Notion, Linear, Atlassian, ClickUp,
   monday.com, Airtable, Miro, Dropbox, Intercom, Close, Zapier, Canva, Gamma, Webflow, Wix, Cloudflare, Vercel, Netlify,
