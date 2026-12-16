@@ -6,6 +6,12 @@
  * artifacts and Anthropic's web search. Chrome, the Mac and Code need the Mac (later, through sync).
  */
 import { CapacitorHttp } from '@capacitor/core';
+import { App as Cap } from '@capacitor/app';
+import { auth as mcpAuth } from '@modelcontextprotocol/sdk/client/auth.js';
+import { Client as McpClient } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { argsPreview, checkNew, isAuthError, resultOf, schemaOf, toolName, type ConnectorCfg, type McpTool, type Secrets } from '../../electron/tools/mcp-lib';
+import { authProvider, callbackOf, randomState, type OAuthState } from '../../electron/tools/oauth-lib';
 import {
   addCallParts, chatRequest, deltaOf, errorText, RESEARCH_NOTE, RESEARCH_SEARCHES, isProvider, modelsRequest, parseModels, PROVIDERS, splitModel, sseData, toolTurn,
   type Conn, type Model, type ProviderId, type ToolCall, type ToolOut, type Turn,
@@ -91,7 +97,8 @@ const browserInit = (c: Conn, init: RequestInit): RequestInit => c.id !== 'anthr
 /* ---------- memory and artifacts (the same tools as on the Mac) ---------- */
 type Tool = { name: string; description: string; schema: object; note?: string; quiet?: boolean; /** Runs on this Mac (macCall). */ mac?: Device;
   title(a: any): { t: string; name?: string }; detail?(a: any): string;
-  run(a: any, send: (ev: object) => void, step: (s: string) => void): Promise<{ ok: boolean; text: string }> };
+  run(a: any, send: (ev: object) => void, step: (s: string) => void, ask: (q: AskQ) => Promise<'once' | 'always' | 'deny'>): Promise<{ ok: boolean; text: string }> };
+type AskQ = { title: { t: string; name?: string }; text?: string; always?: { t: string } };
 const readMemory = async () => { const m = (await readData()).memory; return { on: m?.on !== false, items: Array.isArray(m?.items) ? m!.items : [] }; };
 async function memoryPrompt() {
   const m = await readMemory();
@@ -158,6 +165,163 @@ function artifactPage(type: string, content: string) {
   return `<!doctype html><meta charset="utf-8">${meta}<style>html,body{margin:0;height:100%;display:grid;place-items:center;background:#fff}svg{max-width:100%;height:auto}</style>${body}`;
 }
 
+/* ---------- connectors (the same record as the Mac's, electron/tools/connectors.ts) ---------- */
+/*
+ * Remote connectors run from the phone itself; local commands run on the Mac while it is connected (they come with its tools).
+ * Signing in opens the browser; the sign-in page comes back to a small web page of this project, which hands the code to the
+ * app (app.clickwhisper.android://oauth). Its source is docs/oauth/index.html in the repository.
+ */
+type ConnectorsRec = { list: ConnectorCfg[]; secrets: Record<string, Secrets>; allowed: Record<string, string[]> };
+const PHONE_REDIRECT = 'https://veviloos.github.io/clickwhisper-apps/oauth/';
+const readConnectors = async (): Promise<ConnectorsRec> => {
+  const v = JSON.parse((await unseal('connectors')) ?? 'null');
+  return { list: Array.isArray(v?.list) ? v.list : [], secrets: v?.secrets ?? {}, allowed: v?.allowed ?? {} };
+};
+async function writeConnectors(v: ConnectorsRec, sync = true) { await seal('connectors', JSON.stringify(v)); if (sync) syncChanged(); }
+type LiveConn = { status: 'connecting' | 'connected' | 'error' | 'off' | 'signin'; error?: string; client?: McpClient; tools: McpTool[] };
+const liveConns = new Map<string, LiveConn>();
+
+/** HTTP for MCP servers through Android's own stack (no browser CORS rules). A GET for the server's event stream is
+ * answered "not offered" (405): the phone reads each answer whole, which is all tools need. */
+const mcpFetch = (async (input: RequestInfo | URL, init: RequestInit = {}) => {
+  const url = String(input instanceof Request ? input.url : input);
+  const method = (init.method ?? 'GET').toUpperCase();
+  const headers: Record<string, string> = {};
+  new Headers(init.headers).forEach((v, k) => { headers[k] = v; });
+  if (method === 'GET' && /text\/event-stream/.test(headers.accept ?? '')) return new Response(null, { status: 405 });
+  const b = init.body;
+  let data: unknown;
+  if (b instanceof URLSearchParams) { data = Object.fromEntries(b); headers['content-type'] ??= 'application/x-www-form-urlencoded'; }
+  else if (typeof b === 'string') data = /json/.test(headers['content-type'] ?? '') ? JSON.parse(b) : b;
+  const r = await CapacitorHttp.request({ url, method, headers, data, responseType: 'text', readTimeout: 120_000, connectTimeout: 15_000 });
+  const h = new Headers();
+  for (const [k, v] of Object.entries(r.headers ?? {})) h.set(k, String(v));
+  const text = typeof r.data === 'string' ? r.data : r.data == null ? '' : JSON.stringify(r.data);
+  return new Response(r.status === 204 || r.status === 304 ? null : text, { status: r.status, headers: h });
+}) as typeof fetch;
+
+/** Saves a connector's sign-in (new tokens after a refresh too) and sends it to the Mac. One save at a time (the SDK saves
+ * the client and then the tokens without waiting), and refreshConns() waits for them. */
+let connSaves = Promise.resolve();
+function saveConnOAuth(id: string, o: OAuthState) {
+  const snap = { ...o };
+  connSaves = connSaves.then(async () => {
+    const v = await readConnectors();
+    v.secrets[id] = { ...v.secrets[id], oauth: snap };
+    await writeConnectors(v);
+  }).catch(() => {});
+  return connSaves;
+}
+async function connectConn(c: ConnectorCfg, sec: Secrets) {
+  const old = liveConns.get(c.id);
+  if (old?.client) { old.client.onclose = undefined; old.client.close().catch(() => {}); }
+  if (!c.enabled || !c.url) return void liveConns.set(c.id, { status: c.url ? 'off' : 'connected', tools: [] });
+  const me: LiveConn = { status: 'connecting', tools: [] };
+  liveConns.set(c.id, me);
+  const o = { ...(sec.oauth ?? {}) };
+  const provider = authProvider(o, (s) => { void saveConnOAuth(c.id, s); }, o.client?.redirect_uris?.[0] ?? PHONE_REDIRECT);
+  try {
+    const client = new McpClient({ name: 'Clickwhisper', version: pkg.version });
+    await client.connect(new StreamableHTTPClientTransport(new URL(c.url), { requestInit: { headers: sec.headers ?? {} }, authProvider: provider, fetch: mcpFetch }), { timeout: 20_000 });
+    const tools: McpTool[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await client.listTools(cursor ? { cursor } : undefined, { timeout: 20_000 });
+      tools.push(...page.tools);
+      cursor = page.nextCursor;
+    } while (cursor && tools.length < 500);
+    if (liveConns.get(c.id) !== me) return void client.close().catch(() => {});
+    Object.assign(me, { status: 'connected', client, tools });
+    client.onclose = () => { if (liveConns.get(c.id) === me) Object.assign(me, { status: 'error', error: 'The connector stopped.', client: undefined, tools: [] }); };
+  } catch (e: any) {
+    if (liveConns.get(c.id) !== me) return;
+    if (isAuthError(e)) Object.assign(me, { status: 'signin', error: '' });
+    else Object.assign(me, { status: 'error', error: String(e?.message ?? e).slice(0, 600) });
+  }
+}
+/** Connects every connector whose settings or sign-in changed (all of them the first time). */
+let connSeen = new Map<string, string>();
+async function refreshConns() {
+  await connSaves;
+  const v = await readConnectors();
+  const next = new Map<string, string>();
+  for (const c of v.list) {
+    const sig = JSON.stringify([c, v.secrets[c.id] ?? {}]);
+    next.set(c.id, sig);
+    if (connSeen.get(c.id) !== sig || liveConns.get(c.id)?.status === 'error') void connectConn(c, v.secrets[c.id] ?? {});
+  }
+  for (const id of liveConns.keys()) if (!next.has(id)) { liveConns.get(id)?.client?.close().catch(() => {}); liveConns.delete(id); }
+  connSeen = next;
+}
+
+/** One sign-in at a time; the browser comes back through appUrlOpen (listened to only while signing in). */
+let phoneSignIn: { state: string; done(url: string): void } | null = null;
+async function signInConn(id: string) {
+  const v = await readConnectors();
+  const c = v.list.find((x) => x.id === id && x.url);
+  if (!c) return;
+  const st = randomState();
+  // A fresh start, as on the Mac (connectors.ts): new client, new tokens; a client ID the person brought stays.
+  const o: OAuthState = { ...(v.secrets[id]?.oauth ?? {}), tokens: undefined, client: undefined };
+  const code = new Promise<string>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('The sign-in took too long. Try again.')), 300_000);
+    phoneSignIn = {
+      state: st,
+      done: (url) => {
+        clearTimeout(timer);
+        const r = callbackOf(url.replace('app.clickwhisper.android://oauth', 'https://oauth.invalid/'));
+        if ('error' in r) reject(new Error(r.error));
+        else if (r.state !== st) reject(new Error('The sign-in answer did not match this sign-in. Try again.'));
+        else resolve(r.code);
+      },
+    };
+  });
+  code.catch(() => {});
+  const back = await Cap.addListener('appUrlOpen', ({ url }) => { if (url.startsWith('app.clickwhisper.android://oauth')) phoneSignIn?.done(url); });
+  // The browser opens through Capacitor: a page outside the app goes to the system browser.
+  const provider = authProvider(o, (s) => { void saveConnOAuth(id, s); }, PHONE_REDIRECT, { open: (u) => { if (u.protocol === 'https:' || u.protocol === 'http:') location.href = u.href; }, state: st });
+  try {
+    if (await mcpAuth(provider, { serverUrl: c.url!, fetchFn: mcpFetch }) === 'REDIRECT') await mcpAuth(provider, { serverUrl: c.url!, authorizationCode: await code, fetchFn: mcpFetch });
+  } finally { phoneSignIn = null; void back.remove(); }
+  connSeen.delete(id);
+  await refreshConns();
+}
+
+/** The connectors' tools for the model; each asks the person first, unless they chose "Always allow" (on either device). */
+async function connectorToolsPhone(): Promise<Tool[]> {
+  const v = await readConnectors();
+  const taken = new Set<string>(), out: Tool[] = [];
+  for (const c of v.list) {
+    const l = liveConns.get(c.id);
+    if (!c.url || l?.status !== 'connected') continue;
+    for (const tool of l.tools) out.push({
+      name: toolName(c.name, tool.name, taken),
+      description: `[${c.name}] ${tool.description ?? tool.name}`.slice(0, 1024),
+      schema: schemaOf(tool.inputSchema),
+      title: () => ({ t: 'Use {name}', name: c.name }),
+      detail: () => tool.name,
+      run: async (args, _send, _step, ask) => {
+        const client = liveConns.get(c.id)?.client;
+        if (!client) return { ok: false, text: `The ${c.name} connector is not connected.` };
+        if (!(await readConnectors()).allowed[c.id]?.includes(tool.name)) {
+          const a = await ask({ title: { t: 'Allow {name} to run?', name: `${c.name}: ${tool.name}` }, text: argsPreview(args), always: { t: 'Always allow' } });
+          if (a === 'deny') return { ok: false, text: 'The person did not allow this tool.' };
+          if (a === 'always') {
+            const now = await readConnectors();
+            now.allowed[c.id] = [...new Set([...(now.allowed[c.id] ?? []), tool.name])];
+            await writeConnectors(now);
+          }
+        }
+        const r = resultOf(await client.callTool({ name: tool.name, arguments: args ?? {} }, undefined, { timeout: 300_000 }));
+        return { ok: r.ok, text: r.text };
+      },
+    });
+  }
+  return out;
+}
+/** Permission cards of the phone's own tools: the Allow comes back through window.api.answer. */
+const localAsks = new Map<string, (a: 'once' | 'always' | 'deny') => void>();
+
 /* ---------- chat ---------- */
 const SEARCH_NOTE = '\n\nFor facts that may have changed (weather, news, prices, opening hours), use web_search first.';
 const MAX_ROUNDS = 30;
@@ -211,6 +375,7 @@ async function converse(c: Conn, model: string, baseSystem: string, turns: Turn[
     const mac = noTools ? null : liveMac();
     const viaMac: Tool[] = (mac?.tools ?? []).map((m) => ({ ...m, title: () => ({ t: m.name }), mac: mac!, run: async () => ({ ok: false, text: '' }) }));
     const offered = noTools ? [] : [...TOOLS.filter((x) => memOn || x.name !== 'memory'), ...viaMac];
+    if (!noTools) { const taken = new Set(offered.map((t) => t.name)); offered.push(...(await connectorToolsPhone()).filter((t) => !taken.has(t.name))); }
     const system = [baseSystem, mac ? macNote(mac.name) : PHONE_NOTE, memOn ? await memoryPrompt() : '', ...offered.map((t) => t.note ?? ''), search ? SEARCH_NOTE : '', search && o.research ? RESEARCH_NOTE : '', o.hint ?? ''].filter(Boolean).join('\n\n');
     const { url, init } = chatRequest(c, model, system, turns, offered.map((t) => ({ name: t.name, description: t.description, schema: t.schema })), extra, search, eff, search && o.research ? RESEARCH_SEARCHES : 5);
     const res = await fetch(url, { ...browserInit(c, init), signal });
@@ -264,8 +429,23 @@ async function converse(c: Conn, model: string, baseSystem: string, turns: Turn[
       const id = `${reqId}:${round}:${call.index}`;
       if (def.mac) { results.push(await macCall(def.mac, def.name, args, id, send, signal, { mode: o.mode, request })); continue; }
       if (!def.quiet) send({ tool: { id, title: def.title(args), start: (def.detail?.(args) ?? '').slice(0, 500) } });
-      let r: { ok: boolean; text: string };
-      try { r = await def.run(args, send, (s) => { if (!def.quiet) send({ tool: { id, step: s.slice(0, 300) } }); }); } catch (e: any) { r = { ok: false, text: String(e?.message ?? e) }; }
+      let r: { ok: boolean; text: string }, n = 0;
+      // A permission card in this chat; Stop counts as Deny.
+      const ask = (q: AskQ) => new Promise<'once' | 'always' | 'deny'>((resolve) => {
+        const tok = `${id}:${++n}`;
+        const end = (a: 'once' | 'always' | 'deny') => {
+          if (!localAsks.delete(tok)) return;
+          signal.removeEventListener('abort', stopped);
+          send({ tool: { id, answered: { tok, answer: a, timedOut: false } } });
+          resolve(a);
+        };
+        const stopped = () => end('deny');
+        localAsks.set(tok, end);
+        if (signal.aborted) return end('deny');
+        signal.addEventListener('abort', stopped);
+        send({ tool: { id, ask: { tok, title: q.title, text: q.text ?? '', always: q.always } } });
+      });
+      try { r = await def.run(args, send, (s) => { if (!def.quiet) send({ tool: { id, step: s.slice(0, 300) } }); }, ask); } catch (e: any) { r = { ok: false, text: String(e?.message ?? e) }; }
       if (!def.quiet) send({ tool: { id, done: { ok: r.ok, text: r.text.slice(0, 2000) } } });
       results.push({ text: (r.ok ? '' : 'Error: ') + r.text });
     }
@@ -314,6 +494,9 @@ async function records(keep: string[]): Promise<Rec[]> {
   }
   for (const s of SINGLES) if (data[s] !== undefined) out.push({ k: s, v: data[s], t: 0 });
   out.push({ k: 'keys', v: await readKeys(), t: 0 });
+  // Only once there is one (from the Mac or made here): a new phone must not send an empty list over the Mac's.
+  const cn = await unseal('connectors');
+  if (cn) out.push({ k: 'connectors', v: JSON.parse(cn), t: 0 });
   if (saved?.deviceId && beat) {
     const me: Device = { id: saved.deviceId, name: phoneName(), platform: 'android', seen: beat };
     devices.set(me.id, me);
@@ -350,6 +533,8 @@ async function applyRecs(recs: Rec[]) {
   for (const r of recs) if (r.k.startsWith('callev:') && r.v) callWaiters.get(r.k.slice(7))?.(r.v);
   const k = recs.find((x) => x.k === 'keys');
   if (k?.v && typeof k.v === 'object') { await writeKeys(k.v as Record<string, string>); win.keys = true; }
+  const cn = recs.find((x) => x.k === 'connectors');
+  if (cn?.v && typeof cn.v === 'object') { await writeConnectors(cn.v as ConnectorsRec, false); void refreshConns(); win.connectors = true; }
   emitSync('sync:changed', win);
 }
 async function beginSync(raw: Uint8Array<ArrayBuffer>) {
@@ -402,6 +587,54 @@ const IPC: Record<string, (...a: any[]) => any> = {
   'sync:devices': () => ({ me: saved?.deviceId ?? null, list: [...devices.values()] }),
   /** Stop for a chat the Mac is answering. */
   'sync:stop': async (chatId: string) => { await client?.push([{ k: 'stop:' + chatId, v: { at: Date.now() }, t: Date.now() }], []); },
+  'connectors:list': async () => {
+    const v = await readConnectors();
+    return v.list.map((c) => {
+      const l = liveConns.get(c.id) ?? { status: c.enabled ? 'connecting' : 'off', tools: [] };
+      // A local command runs on the Mac: connected while the Mac offers its tools.
+      const viaMac = !c.url && !!liveMac()?.tools.some((t) => t.description.startsWith(`[${c.name}]`));
+      return {
+        id: c.id, name: c.name, plugin: c.plugin ?? '', enabled: c.enabled, url: c.url ?? '', command: c.command ?? '', args: c.args ?? [],
+        headerNames: Object.keys(v.secrets[c.id]?.headers ?? {}), envNames: Object.keys(v.secrets[c.id]?.env ?? {}),
+        status: c.url ? l.status : !c.enabled ? 'off' : viaMac ? 'connected' : 'error', error: c.url ? l.error ?? '' : viaMac ? '' : 'Your Mac is not connected.',
+        tools: c.url ? l.tools.length : 0, signedIn: !!v.secrets[c.id]?.oauth?.tokens,
+      };
+    });
+  },
+  'connectors:add': async (input: unknown) => {
+    const v = await readConnectors();
+    const { cfg, secrets } = checkNew(input, v.list.map((c) => c.name));
+    if (!cfg.url) throw new Error('On the phone, add a remote server (an https address). Local commands are added on the Mac.');
+    const c: ConnectorCfg = { id: crypto.randomUUID(), ...cfg };
+    v.list.push(c);
+    if (Object.keys(secrets.headers ?? {}).length || secrets.oauth) v.secrets[c.id] = secrets;
+    await writeConnectors(v);
+    await refreshConns();
+    return c.id;
+  },
+  'connectors:toggle': async (id: string, enabled: boolean) => {
+    const v = await readConnectors();
+    v.list = v.list.map((c) => (c.id === id ? { ...c, enabled: !!enabled } : c));
+    await writeConnectors(v);
+    await refreshConns();
+  },
+  'connectors:reconnect': async (id: string) => { connSeen.delete(id); await refreshConns(); },
+  'connectors:remove': async (id: string) => {
+    const v = await readConnectors();
+    v.list = v.list.filter((c) => c.id !== id);
+    delete v.secrets[id]; delete v.allowed[id];
+    await writeConnectors(v);
+    await refreshConns();
+  },
+  'connectors:signin': (id: string) => signInConn(String(id)),
+  'connectors:signout': async (id: string) => {
+    const v = await readConnectors();
+    const o = v.secrets[id]?.oauth;
+    if (!o) return;
+    v.secrets[id] = { ...v.secrets[id], oauth: { ...o, tokens: undefined } };
+    await writeConnectors(v);
+    await refreshConns();
+  },
   'sync:disconnect': async () => { client?.stop(); client = null; saved = null; clearInterval(beatTimer); beat = 0; await del('sync'); setStatus({ ok: true }); },
 };
 
@@ -472,7 +705,11 @@ window.api = {
   },
   stop: async (reqId) => { streams.get(reqId)?.abort(); },
   // A permission card of a chat the Mac runs: the answer goes to the Mac (electron/sync.ts, ONCE).
-  answer: async (tok, a) => { await client?.push([{ k: 'answer:' + tok, v: { a }, t: Date.now() }], []); },
+  answer: async (tok, a) => {
+    const local = localAsks.get(tok);
+    if (local) return local(a);
+    await client?.push([{ k: 'answer:' + tok, v: { a }, t: Date.now() }], []);
+  },
   invoke: async (channel, ...args) => {
     const f = IPC[channel];
     if (!f) throw new Error('Not available on Android.');
@@ -484,3 +721,4 @@ window.api = {
 };
 
 initSync();
+void refreshConns();

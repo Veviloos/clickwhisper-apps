@@ -9,7 +9,7 @@ does and how to install it, see the [main README](../README.md).
 |---|---|
 | `src/` | The interface, shared by both apps: chats, settings, projects, artifacts, plugins, i18n (English, Greek). |
 | `src/mobile/` | Android only: the phone layout (`Shell.tsx`) and `api.ts`, which gives the interface the same `window.api` the Mac gets from Electron, with storage in IndexedDB and sync over Android's own HTTP. |
-| `electron/` | Mac only: the main process (`main.ts`), providers, sync (`sync.ts`) and the tools in `electron/tools/` (Chrome, using the Mac, Code, memory, artifacts, connectors, skills). `sync-core.ts` and `providers.ts` are shared with the phone. |
+| `electron/` | Mac only: the main process (`main.ts`), providers, sync (`sync.ts`) and the tools in `electron/tools/` (Chrome, using the Mac, Code, memory, artifacts, connectors, skills). `sync-core.ts`, `providers.ts`, `tools/mcp-lib.ts` and `tools/oauth-lib.ts` (connectors and their sign-in) are shared with the phone. |
 | `android/` | The Capacitor Android project. |
 | `scripts/` | Icons, packaging and `android.sh` (the signed APK). |
 

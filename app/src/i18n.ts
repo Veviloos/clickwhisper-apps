@@ -186,8 +186,24 @@ const EL: Record<string, string> = {
   'Changed {name}': 'Αλλαγή {name}', 'Tasks': 'Εργασίες', 'Mode': 'Λειτουργία', 'Ask before edits': 'Ρώτα πριν από αλλαγές', 'Accept edits': 'Αποδοχή αλλαγών', 'Plan mode': 'Σχέδιο πρώτα',
   'Update tasks': 'Ενημέρωση εργασιών', 'Agent: {name}': 'Βοηθός: {name}', 'Carry out this plan?': 'Να εκτελεστεί αυτό το σχέδιο;',
   'Yes, and accept edits automatically': 'Ναι, και αποδοχή αλλαγών αυτόματα',
+  // Connectors: catalog and sign-in
+  'Connected': 'Συνδεδεμένο', 'In use': 'Σε χρήση', 'Try again': 'Ξανά', 'Sign in': 'Σύνδεση', 'Sign out': 'Αποσύνδεση', 'Needs sign-in': 'Χρειάζεται σύνδεση',
+  'Waiting for the sign-in…': 'Περιμένει τη σύνδεση…', 'Runs on your Mac while it is connected': 'Τρέχει στον Mac όσο είναι συνδεδεμένος',
+  'My own connector': 'Δικός μου connector', 'Advanced settings': 'Προχωρημένες ρυθμίσεις',
+  'OAuth client ID (optional)': 'OAuth client ID (προαιρετικό)', 'OAuth client secret (optional)': 'OAuth client secret (προαιρετικό)',
+  'Only for servers that don’t let apps register by themselves, like Google’s. Most don’t need it.': 'Μόνο για servers που δεν αφήνουν τις εφαρμογές να γραφτούν μόνες τους, όπως της Google. Οι περισσότεροι δεν το θέλουν.',
+  'Connect the apps you use: tap Sign in and log in to your account in the browser. You’re asked before a connector tool runs.': 'Σύνδεσε τις εφαρμογές που χρησιμοποιείς: πάτα Σύνδεση και μπες στον λογαριασμό σου στον browser. Πριν τρέξει ένα εργαλείο connector, σε ρωτά.',
+  'Search connectors…': 'Αναζήτηση connectors…', 'No matching connectors': 'Κανένας connector δεν ταιριάζει', 'Your connectors': 'Οι connectors σου',
+  'Work': 'Δουλειά', 'Design': 'Σχέδιο', 'Developer': 'Προγραμματισμός', 'Payments': 'Πληρωμές',
+  'Pages, notes and databases': 'Σελίδες, σημειώσεις και βάσεις', 'Issues and projects': 'Εργασίες και projects', 'Jira and Confluence': 'Jira και Confluence',
+  'Tasks, docs and goals': 'Εργασίες, έγγραφα και στόχοι', 'Boards and projects': 'Πίνακες και projects', 'Bases and records': 'Βάσεις και εγγραφές',
+  'Whiteboards': 'Λευκοπίνακες', 'Files and folders': 'Αρχεία και φάκελοι', 'Customer conversations': 'Συζητήσεις με πελάτες', 'Leads and sales': 'Πελάτες και πωλήσεις',
+  'Actions in thousands of apps': 'Ενέργειες σε χιλιάδες εφαρμογές', 'Designs and graphics': 'Σχέδια και γραφικά', 'Presentations and pages': 'Παρουσιάσεις και σελίδες',
+  'Websites': 'Ιστοσελίδες', 'Websites and stores': 'Ιστοσελίδες και καταστήματα', 'Sites, Workers and DNS': 'Sites, Workers και DNS',
+  'Deployments and projects': 'Δημοσιεύσεις και projects', 'Sites and deploys': 'Sites και δημοσιεύσεις', 'Databases and backends': 'Βάσεις δεδομένων και backends',
+  'Postgres databases': 'Βάσεις Postgres', 'Errors and issues': 'Σφάλματα και προβλήματα', 'Models, datasets and Spaces': 'Μοντέλα, datasets και Spaces',
+  'Payments and customers': 'Πληρωμές και πελάτες', 'Payments and invoices': 'Πληρωμές και τιμολόγια', 'Payments and sales': 'Πληρωμές και πωλήσεις',
 };
-
 export function t(s: string, v: { name?: string; n?: number } = {}) {
   const out = (lang === 'el' && EL[s]) || s;
   return out.replace('{name}', v.name ?? '').replace('{n}', String(v.n ?? ''));

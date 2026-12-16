@@ -1,6 +1,6 @@
 /*
  * The Mac side of sync (see sync-core.ts): what is synced, and how changes from the phone reach data.json and the window.
- * Synced: each chat and project (newest wins), settings, memory, provider addresses and API keys (encrypted end to end).
+ * Synced: each chat and project (newest wins), settings, memory, provider addresses, API keys and connectors with their sign-ins (encrypted end to end).
  */
 import { BrowserWindow, ipcMain } from 'electron';
 import { execFileSync } from 'node:child_process';
@@ -24,6 +24,9 @@ type Deps = {
   /** Runs a tool call the phone asked for; report() is called with its events and finally its result. */
   runCall(id: string, v: any, report: (s: { evs: object[]; out?: object }, now?: boolean) => void): void;
   stopCall(id: string): void;
+  /** The connectors with their secrets and sign-ins (tools/connectors.ts), synced as one record. */
+  readConnectors(): unknown;
+  applyConnectors(v: any): Promise<void>;
 };
 
 type Saved = { url: string; deviceId?: string } & SyncState;
@@ -73,7 +76,7 @@ function records(keep: string[] = []): Rec[] {
     if (x?.id) out.push({ k: PREFIX[l] + x.id, v: x, t: Number(x.updatedAt) || 0 });
   }
   for (const s of SINGLES) if (data[s] !== undefined) out.push({ k: s, v: data[s], t: 0 });
-  if (d.secretsAvailable()) out.push({ k: 'keys', v: d.readKeys(), t: 0 });
+  if (d.secretsAvailable()) out.push({ k: 'keys', v: d.readKeys(), t: 0 }, { k: 'connectors', v: d.readConnectors(), t: 0 });
   if (saved?.deviceId && beat) {
     const me: Device & { tools?: unknown[] } = { id: saved.deviceId, name: macName(), platform: 'mac', seen: beat, tools: d.remoteTools() };
     devices.set(me.id, me);
@@ -120,6 +123,8 @@ async function apply(recs: Rec[]) {
   for (const r of recs) if (r.k.startsWith('device:') && r.v && typeof r.v === 'object') { devices.set(r.k.slice(7), r.v as Device); win.devices = [...devices.values()]; }
   const k = recs.find((x) => x.k === 'keys');
   if (k && k.v && typeof k.v === 'object' && d.secretsAvailable()) { d.writeKeys(k.v as Record<string, string>); win.keys = true; }
+  const cn = recs.find((x) => x.k === 'connectors');
+  if (cn?.v && d.secretsAvailable()) { await d.applyConnectors(cn.v).catch(() => {}); win.connectors = true; }
   for (const r of recs) {
     const v = r.v as any;
     if (!v) continue;

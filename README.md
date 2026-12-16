@@ -28,6 +28,9 @@ and it does it, but it asks you first.
 - **Pick up on your phone where you left off.** Your chats, projects and settings are the same on the Mac and the
   phone. While Clickwhisper is open on your Mac, the phone can use the Mac too: ask from the couch, and the Mac does
   the clicking.
+- **Connect the apps you use.** Notion, Linear, Atlassian, Canva, Cloudflare and 20 more: tap **Sign in** and log in
+  in your browser, like in the Claude app. Signed in on the Mac means signed in on the phone too. You can also add any
+  other MCP server yourself.
 - **Keep things organised** with projects, a memory you can look through and clear, and documents and pages it makes
   for you in a panel next to the chat.
 
@@ -91,8 +94,10 @@ Found a security problem? Please tell us privately: see [SECURITY.md](SECURITY.m
 - **Not signed by Apple, not on Google Play.** That's why you see the warnings during install.
 - **The phone needs your Mac** (switched on, with Clickwhisper open) for anything that uses the Mac: Chrome, your
   apps, coding in a folder. On its own, the phone still chats, searches and remembers.
-- **Some connectors can't log in yet.** Services that need you to sign in with Google or similar (like Gmail or
-  Drive) don't work yet. Ones that use a token do.
+- **Gmail and Google Drive take extra setup.** Google only lets apps it has approved sign in by themselves. To use
+  Google's own connectors, make a free OAuth client in your Google Cloud account and paste its ID and secret under
+  **My own connector → Advanced settings**
+  ([Google's guide](https://developers.google.com/workspace/guides/configure-mcp-servers)).
 - **No voice input.** You type; it can read its answers aloud.
 
 ## For developers
@@ -125,6 +130,9 @@ The Chrome extension and its helper ("bridge") live in
 - Every record (a chat, a project, the settings, the keys) is encrypted with AES-256-GCM on the device. The key is
   made on the Mac and reaches the phone only through the QR code.
 - The phone and the Mac only ever connect out to the server. Nothing connects in to your Mac.
+- Connectors on the internet run from each device directly. When you sign in to one on the phone, the sign-in page sends
+  you back through a small page in [`docs/oauth/`](docs/oauth/index.html) (served by GitHub Pages), which only hands the
+  code to the app. In a fork, turn on GitHub Pages for `docs/` and change `PHONE_REDIRECT` in `app/src/mobile/api.ts`.
 - When a phone chat needs Chrome or the Mac, the phone sends just that one step through the server. The Mac does it,
   asks you on the phone if it needs to, and sends back the result. The conversation itself stays on the phone.
 

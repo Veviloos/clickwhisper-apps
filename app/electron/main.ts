@@ -10,7 +10,7 @@ import {
 import { artifactTools, registerArtifactProtocol } from './tools/artifacts';
 import { chromeTools, connectBridge } from './tools/chrome';
 import { codeTools } from './tools/code';
-import { connectorTools } from './tools/connectors';
+import { applyConnectors, connectorsRecord, connectorTools, onConnectorsChange } from './tools/connectors';
 import { macTools } from './tools/mac';
 import { memoryPrompt, memoryTools } from './tools/memory';
 import { initTools } from './tools/setup';
@@ -210,7 +210,8 @@ async function runTool(def: ToolDef, args: any, id: string, chat: ChatState, sen
 }
 
 /* The phone's chats use this Mac's Chrome and the Mac itself (electron/sync.ts relays). */
-const remoteTools = () => [...chromeTools, ...macTools].filter((t) => t.available?.({ chatId: '', mode: 'ask' }) ?? true);
+/* Connectors that are local commands run here too; the phone runs the remote ones itself (mobile/api.ts). */
+const remoteTools = () => [...chromeTools, ...macTools, ...connectorTools(true)].filter((t) => t.available?.({ chatId: '', mode: 'ask' }) ?? true);
 const calls = new Map<string, AbortController>();
 type CallReq = { chatId?: string; name?: string; args?: unknown; mode?: string; request?: string };
 type CallState = { evs: object[]; out?: ToolOut & { ok: boolean } };
@@ -513,7 +514,8 @@ app.whenReady().then(() => {
   if (!shotFile) initSync({ file, readData, writeData, readKeys: () => readKeys() as Record<string, string>, writeKeys: (k) => writeKeys(k as any), encrypt, decrypt, secretsAvailable,
     answer: (tok, a) => pendingAsks.get(tok)?.(a),
     remoteTools: () => remoteTools().map((t) => ({ name: t.name, description: t.description, schema: t.schema, note: t.note })),
-    runCall, stopCall: (id) => calls.get(id)?.abort() });
+    runCall, stopCall: (id) => calls.get(id)?.abort(), readConnectors: connectorsRecord, applyConnectors });
+  if (!shotFile) onConnectorsChange(() => syncChanged());
 });
 app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin' || shotFile) app.quit(); });

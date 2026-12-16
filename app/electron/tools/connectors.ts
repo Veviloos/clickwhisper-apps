@@ -2,19 +2,25 @@
 import { execFile } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
-import { app, ipcMain } from 'electron';
+import { app, ipcMain, shell } from 'electron';
 import { decrypt, encrypt, secretsAvailable } from '../secret';
+import { auth } from '@modelcontextprotocol/sdk/client/auth.js';
 import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { argsPreview, checkNew, isAuthError, OAUTH_ERROR, openClient, resultOf, schemaOf, toolName, type ConnectorCfg, type McpTool, type Secrets } from './connectors-lib';
+import { argsPreview, checkNew, isAuthError, openClient, resultOf, schemaOf, SIGN_IN, toolName, type ConnectorCfg, type McpTool, type Secrets } from './connectors-lib';
+import { authProvider, callbackOf, randomState, type OAuthState } from './oauth-lib';
 import { onInit, store } from './setup';
 import { fail, type ToolDef } from './types';
 
-type Live = { status: 'connecting' | 'connected' | 'error' | 'off'; error?: string; client?: Client; tools: McpTool[] };
+type Live = { status: 'connecting' | 'connected' | 'error' | 'off' | 'signin'; error?: string; client?: Client; tools: McpTool[] };
 const live = new Map<string, Live>();
 
 const cfgs = (): ConnectorCfg[] => store.readData().connectors ?? [];
-const saveCfgs = (c: ConnectorCfg[]) => store.writeData({ connectors: c });
+/** Told after every change to the connectors, their secrets or their "Always allow" answers: sync sends them to the phone. */
+let onChange = () => {};
+export const onConnectorsChange = (f: () => void) => { onChange = f; };
+const saveCfgs = (c: ConnectorCfg[]) => { store.writeData({ connectors: c }); onChange(); };
 /** "Always allow" answers: connector id → tool names. */
 const allowed = (): Record<string, string[]> => store.readData().connectorAllowed ?? {};
 
@@ -34,7 +40,22 @@ function readSecrets(): Record<string, Secrets> {
 function writeSecrets(s: Record<string, Secrets>) {
   if (!secretsAvailable()) throw new Error('Secure storage is not available on this Mac.');
   fs.writeFileSync(secretsFile(), encrypt(JSON.stringify(s)), { mode: 0o600 });
+  onChange();
 }
+
+/* Signing in (OAuth): the browser comes back to this Mac on a fixed local port, which the connector's client was registered with. */
+const PORT = 53682;
+const redirectFor = (port: number) => `http://127.0.0.1:${port}/callback`;
+function saveOAuth(id: string, o: OAuthState) {
+  const all = readSecrets();
+  all[id] = { ...all[id], oauth: o };
+  writeSecrets(all);
+}
+/** The provider used while connecting: saved tokens only, refreshed when they run out; never opens the browser. */
+const quietAuth = (c: ConnectorCfg) => {
+  const o = readSecrets()[c.id]?.oauth ?? {};
+  return authProvider(o, (s) => saveOAuth(c.id, s), o.client?.redirect_uris?.[0] ?? redirectFor(PORT));
+};
 
 // Apps opened from the Finder get a bare PATH (no Homebrew, nvm, uv…), so npx/uvx would not be found.
 // Ask the login shell for its PATH once and give it to every local command; we still spawn the command
@@ -54,7 +75,7 @@ async function connect(c: ConnectorCfg) {
   const me: Live = { status: 'connecting', tools: [] };
   live.set(c.id, me);
   try {
-    const client = await openClient(c, readSecrets()[c.id] ?? {}, await shellPath());
+    const client = await openClient(c, readSecrets()[c.id] ?? {}, await shellPath(), 20_000, c.url ? quietAuth(c) : undefined);
     const tools: McpTool[] = [];
     let cursor: string | undefined;
     do {
@@ -66,7 +87,9 @@ async function connect(c: ConnectorCfg) {
     Object.assign(me, { status: 'connected', client, tools });
     client.onclose = () => { if (live.get(c.id) === me) Object.assign(me, { status: 'error', error: 'The connector stopped.', client: undefined, tools: [] }); };
   } catch (e: any) {
-    if (live.get(c.id) === me) Object.assign(me, { status: 'error', error: isAuthError(e) ? OAUTH_ERROR : String(e?.message ?? e).slice(0, 600) });
+    if (live.get(c.id) !== me) return;
+    if (e?.message === SIGN_IN || isAuthError(e)) Object.assign(me, { status: 'signin', error: '' });
+    else Object.assign(me, { status: 'error', error: String(e?.message ?? e).slice(0, 600) });
   }
 }
 
@@ -91,7 +114,7 @@ ipcMain.handle('connectors:list', () => {
     return {
       id: c.id, name: c.name, plugin: c.plugin ?? '', enabled: c.enabled, url: c.url ?? '', command: c.command ?? '', args: c.args ?? [],
       headerNames: Object.keys(sec[c.id]?.headers ?? {}), envNames: Object.keys(sec[c.id]?.env ?? {}),
-      status: l.status, error: l.error ?? '', tools: l.tools.length,
+      status: l.status, error: l.error ?? '', tools: l.tools.length, signedIn: !!sec[c.id]?.oauth?.tokens,
     };
   });
 });
@@ -100,8 +123,71 @@ ipcMain.handle('connectors:add', async (_e, input: unknown) => {
   if (store.shot) return;
   const { cfg, secrets } = checkNew(input, cfgs().map((c) => c.name));
   const c: ConnectorCfg = { id: crypto.randomUUID(), ...cfg };
-  if (Object.keys(secrets.headers ?? secrets.env ?? {}).length) writeSecrets({ ...readSecrets(), [c.id]: secrets });
+  if (Object.keys(secrets.headers ?? secrets.env ?? {}).length || secrets.oauth) writeSecrets({ ...readSecrets(), [c.id]: secrets });
   saveCfgs([...cfgs(), c]);
+  await connect(c);
+  return c.id;
+});
+
+/** One sign-in at a time: a second press of "Sign in" ends the first. */
+let signing: AbortController | null = null;
+const page = (title: string, text: string) => `<!doctype html><meta charset="utf-8"><title>${title}</title>`
+  + `<body style="font:16px -apple-system,sans-serif;background:#111214;color:#EDEAE3;display:grid;place-items:center;height:90vh;text-align:center">`
+  + `<div><h2 style="color:#FF5A1F">${title}</h2><p>${text}</p></div>`;
+
+/** Opens the connector's sign-in page in the browser and waits (up to 5 minutes) for it to come back with a code. */
+ipcMain.handle('connectors:signin', async (_e, id: unknown) => {
+  const c = cfgs().find((x) => x.id === id && x.url);
+  if (!c || store.shot) return;
+  signing?.abort();
+  const ac = new AbortController();
+  signing = ac;
+  const server = http.createServer();
+  const port = await new Promise<number>((resolve, reject) => {
+    server.once('error', () => server.listen(0, '127.0.0.1', () => resolve((server.address() as any).port))); // the usual port is taken
+    server.listen(PORT, '127.0.0.1', () => resolve(PORT));
+    ac.signal.addEventListener('abort', () => reject(new Error('Stopped.')));
+  });
+  const greek = store.readData().settings?.language === 'el';
+  const st = randomState();
+  // A fresh start: the person pressed "Sign in" because the old sign-in no longer works (or to switch account), and the
+  // server may have forgotten the client too. A client ID they brought themselves stays.
+  const o: OAuthState = { ...(readSecrets()[c.id]?.oauth ?? {}), tokens: undefined, client: undefined };
+  const code = new Promise<string>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('The sign-in took too long. Try again.')), 300_000);
+    ac.signal.addEventListener('abort', () => { clearTimeout(timer); reject(new Error('Stopped.')); });
+    server.on('request', (q, res) => {
+      if (!q.url?.startsWith('/callback')) { res.writeHead(404); return res.end(); }
+      const r = callbackOf('http://127.0.0.1' + q.url);
+      const ok = !('error' in r) && r.state === st;
+      res.writeHead(ok ? 200 : 400, { 'content-type': 'text/html; charset=utf-8' });
+      res.end(ok ? page(greek ? 'Συνδέθηκες' : 'Signed in', greek ? 'Μπορείς να κλείσεις αυτή την καρτέλα και να γυρίσεις στο Clickwhisper.' : 'You can close this tab and go back to Clickwhisper.')
+        : page(greek ? 'Η σύνδεση δεν έγινε' : 'Not signed in', greek ? 'Γύρνα στο Clickwhisper και δοκίμασε ξανά.' : 'Go back to Clickwhisper and try again.'));
+      clearTimeout(timer);
+      if ('error' in r) reject(new Error(r.error));
+      else if (r.state !== st) reject(new Error('The sign-in answer did not match this sign-in. Try again.'));
+      else resolve(r.code);
+    });
+  });
+  code.catch(() => {}); // read below; this only keeps an early failure from being unhandled
+  try {
+    const provider = authProvider(o, (s) => saveOAuth(c.id, s), redirectFor(port), {
+      open: (u) => { if (u.protocol === 'https:' || u.protocol === 'http:') void shell.openExternal(u.href); }, state: st,
+    });
+    if (await auth(provider, { serverUrl: c.url! }) === 'REDIRECT') await auth(provider, { serverUrl: c.url!, authorizationCode: await code });
+  } finally {
+    server.close();
+    if (signing === ac) signing = null;
+  }
+  await connect(c);
+});
+
+/** Forgets the sign-in (the tokens; the registered client stays for the next sign-in). */
+ipcMain.handle('connectors:signout', async (_e, id: unknown) => {
+  const c = cfgs().find((x) => x.id === id);
+  const o = c && readSecrets()[c.id]?.oauth;
+  if (!c || !o || store.shot) return;
+  saveOAuth(c.id, { ...o, tokens: undefined });
   await connect(c);
 });
 
@@ -127,6 +213,27 @@ ipcMain.handle('connectors:remove', async (_e, id: unknown) => {
   const sec = readSecrets();
   if (sec[id]) { delete sec[id]; writeSecrets(sec); }
 });
+
+/* Sync: the connectors, their secrets (sign-ins too) and "Always allow" answers go to the phone as one record, end-to-end encrypted. */
+export type ConnectorsRec = { list: ConnectorCfg[]; secrets: Record<string, Secrets>; allowed: Record<string, string[]> };
+export const connectorsRecord = (): ConnectorsRec => ({ list: cfgs(), secrets: secretsAvailable() ? readSecrets() : {}, allowed: allowed() });
+/** The phone's newer record: saved here, and each connector that changed connects again. */
+export async function applyConnectors(v: ConnectorsRec) {
+  if (store.shot || !v || !Array.isArray(v.list)) return;
+  const before = cfgs(), sec = readSecrets();
+  const same = (c: ConnectorCfg) => {
+    const b = before.find((x) => x.id === c.id);
+    return !!b && JSON.stringify(b) === JSON.stringify(c) && JSON.stringify(sec[c.id] ?? {}) === JSON.stringify(v.secrets?.[c.id] ?? {});
+  };
+  const quiet = onChange;
+  onChange = () => {}; // what came from the phone is not sent back to it
+  try {
+    store.writeData({ connectors: v.list, connectorAllowed: v.allowed ?? {} });
+    if (secretsAvailable() && v.secrets) writeSecrets(v.secrets);
+  } finally { onChange = quiet; }
+  for (const c of before) if (!v.list.some((x) => x.id === c.id)) await disconnect(c.id);
+  for (const c of v.list) if (!same(c)) await connect(c);
+}
 
 /**
  * A plugin's connectors join the list switched off: a plugin's local command runs code from the download,
@@ -158,11 +265,12 @@ export async function removePluginServers(plugin: string) {
   if (gone.some((c) => sec[c.id])) { for (const c of gone) delete sec[c.id]; writeSecrets(sec); }
 }
 
-/** One tool per server tool of every connected connector. */
-export const connectorTools = (): ToolDef[] => {
+/** One tool per server tool of every connected connector (only the local commands with `localOnly`: the phone runs the remote ones itself). */
+export const connectorTools = (localOnly = false): ToolDef[] => {
   const taken = new Set<string>();
   const out: ToolDef[] = [];
   for (const c of cfgs()) {
+    if (localOnly && c.url) continue;
     const l = live.get(c.id);
     if (l?.status !== 'connected') continue;
     for (const tool of l.tools) out.push({
@@ -181,6 +289,7 @@ export const connectorTools = (): ToolDef[] => {
           if (a === 'always') {
             const all = allowed();
             store.writeData({ connectorAllowed: { ...all, [c.id]: [...new Set([...(all[c.id] ?? []), tool.name])] } });
+            onChange();
           }
         }
         const r = await client.callTool({ name: tool.name, arguments: args ?? {} }, undefined, { signal: ctx.signal, timeout: 300_000 });

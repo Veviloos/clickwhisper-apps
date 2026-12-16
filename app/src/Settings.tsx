@@ -4,8 +4,9 @@ import { cleanError, Icon, I, confirmIt } from './ui';
 import { count, t } from './i18n';
 import { MemoryTab } from './MemoryTab';
 import { SyncTab } from './SyncTab';
+import { ConnectorsTab } from './Connectors';
 
-export type Tab = 'general' | 'appearance' | 'providers' | 'code' | 'memory' | 'sync' | 'data';
+export type Tab = 'general' | 'appearance' | 'providers' | 'code' | 'connectors' | 'memory' | 'sync' | 'data';
 export const modelKey = (m: Model) => `${m.provider}:${m.id}`;
 
 function ProviderRow({ p, error, count: n, onSave }: { p: Provider; error?: string; count: number; onSave(patch: { key?: string | null; url?: string | null }): Promise<void> }) {
@@ -58,7 +59,9 @@ export function SettingsModal(p: {
       <div className="modal" role="dialog" aria-label={t('Settings')}>
         <nav className="modal-nav">
           <h2>{t('Settings')}</h2>
-          {(['general', 'appearance', 'providers', 'code', 'memory', 'sync', 'data'] as const).filter((x) => x !== 'code' || window.api.platform === 'mac').map((x) => (
+          {/* On the Mac, connectors live on the Plugins page; the phone has no Plugins page, so they are here. */}
+          {(['general', 'appearance', 'providers', 'code', 'connectors', 'memory', 'sync', 'data'] as const)
+            .filter((x) => (x !== 'code' || window.api.platform === 'mac') && (x !== 'connectors' || window.api.platform === 'android')).map((x) => (
             <button key={x} className={'nav-item' + (tab === x ? ' active' : '')} onClick={() => setTab(x)}>{t(x[0].toUpperCase() + x.slice(1))}</button>
           ))}
           <div className="version">Clickwhisper {version}</div>
@@ -128,6 +131,7 @@ export function SettingsModal(p: {
               ) : <p className="muted">{t('No folders yet. Clickwhisper asks before it works in a folder for the first time.')}</p>}
             </>
           )}
+          {tab === 'connectors' && <ConnectorsTab />}
           {tab === 'memory' && <MemoryTab />}
           {tab === 'sync' && <SyncTab />}
           {tab === 'data' && (

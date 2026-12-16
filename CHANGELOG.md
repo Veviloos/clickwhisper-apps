@@ -4,6 +4,20 @@ All notable changes to the Clickwhisper apps (Mac and Android) and the sync serv
 [Semantic Versioning](https://semver.org/). Until 2026-12-15 this code lived in the `app/` and `sync/` folders of
 [clickwhisper-extension](https://github.com/Veviloos/clickwhisper-extension); its history came along.
 
+## app 0.16.0
+- Connectors you sign in to, like in the Claude app: a list of 26 ready ones (Notion, Linear, Atlassian, ClickUp,
+  monday.com, Airtable, Miro, Dropbox, Intercom, Close, Zapier, Canva, Gamma, Webflow, Wix, Cloudflare, Vercel, Netlify,
+  Supabase, Neon, Prisma, Sentry, Hugging Face, Stripe, PayPal, Square) with search and categories. **Sign in** opens the
+  service's own login page in the browser (OAuth with PKCE; the app registers itself, so there is nothing to set up).
+  Each was checked on 2026-12-16: it accepted Clickwhisper and opened its sign-in page.
+- Any MCP server that asks for a sign-in now works through **My own connector**, with an optional OAuth client ID and
+  secret under Advanced settings (for servers like Google's that need one). Sign out keeps the connector.
+- Phone: **Settings → Connectors**, the same list. Connectors on the internet run from the phone itself, with a
+  permission card before each tool (Allow, Always, Deny); local commands run on the Mac while it is connected.
+- Sync: connectors, their sign-ins and "Always allow" answers go between the Mac and the phone (encrypted end to end).
+  Sign in on one, and the other is signed in too.
+- Logos from [Simple Icons](https://github.com/simple-icons/simple-icons) (CC0); brands without one show their first letter.
+
 ## app 0.15.2
 - Phone: a long press on a chat in the side list opens Pin / Unpin and Delete.
 

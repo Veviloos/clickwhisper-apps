@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { argsPreview, checkNew, OAUTH_ERROR, openClient, parsePairs, resultOf, schemaOf, splitArgs, toolName } from './connectors-lib.ts';
+import { argsPreview, checkNew, SIGN_IN, openClient, parsePairs, resultOf, schemaOf, splitArgs, toolName } from './connectors-lib.ts';
 
 // Names: safe, ≤64, unique.
 const taken = new Set<string>();
@@ -60,12 +60,12 @@ await client.close();
 // A missing command fails with an error, not a hang.
 await assert.rejects(openClient({ id: '2', name: 'B', enabled: true, command: 'no-such-cmd-xyz' }, {}, '/nonexistent', 5000));
 
-// A remote server answering 401 → the OAuth message.
+// A remote server answering 401 → "sign in".
 const http = await import('node:http');
 const srv = http.createServer((_q, res) => { res.writeHead(401, { 'www-authenticate': 'Bearer' }); res.end('{}'); }).listen(0);
 const port = (srv.address() as any).port;
 await assert.rejects(openClient({ id: '3', name: 'C', enabled: true, url: `http://127.0.0.1:${port}/mcp` }, { headers: { Authorization: 'Bearer x' } }, '', 5000),
-  (e: Error) => e.message === OAUTH_ERROR);
+  (e: Error) => e.message === SIGN_IN);
 srv.close();
 
 // A remote Streamable HTTP server gets the saved headers.
@@ -85,5 +85,83 @@ assert.equal(resultOf(await wc.callTool({ name: 'ping', arguments: {} })).text, 
 assert.equal(auth, 'Bearer t0k');
 await wc.close();
 web.close();
+
+// Signing in (OAuth with dynamic registration and PKCE), using the saved tokens, refreshing them, and asking again when that fails.
+{
+  const { auth: sdkAuth } = await import('@modelcontextprotocol/sdk/client/auth.js');
+  const { authProvider, callbackOf } = await import('./oauth-lib.ts');
+  const crypto = await import('node:crypto');
+  let valid = 'A1', challenge = '', refresh = 'R1', registered = 0;
+  const host = () => `http://127.0.0.1:${(as.address() as any).port}`;
+  const json = (res: any, v: unknown, code = 200) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(v)); };
+  const body = (q: any) => new Promise<string>((r) => { let b = ''; q.on('data', (d: any) => { b += d; }); q.on('end', () => r(b)); });
+  const as = http.createServer(async (q, res) => {
+    const u = new URL(q.url!, host());
+    if (u.pathname === '/mcp') {
+      if (q.headers.authorization !== `Bearer ${valid}`) { res.writeHead(401, { 'www-authenticate': `Bearer resource_metadata="${host()}/.well-known/oauth-protected-resource/mcp"` }); return res.end(); }
+      const m = new McpServer({ name: 'o', version: '1' });
+      m.registerTool('ping', { description: 'Ping' }, async () => ({ content: [{ type: 'text', text: 'pong' }] }));
+      const t = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+      await m.connect(t);
+      return t.handleRequest(q, res);
+    }
+    if (u.pathname === '/.well-known/oauth-protected-resource/mcp') return json(res, { resource: `${host()}/mcp`, authorization_servers: [host()] });
+    if (u.pathname === '/.well-known/oauth-authorization-server') return json(res, {
+      issuer: host(), authorization_endpoint: `${host()}/authorize`, token_endpoint: `${host()}/token`, registration_endpoint: `${host()}/register`,
+      response_types_supported: ['code'], code_challenge_methods_supported: ['S256'], grant_types_supported: ['authorization_code', 'refresh_token'], token_endpoint_auth_methods_supported: ['none'],
+    });
+    if (u.pathname === '/register') { registered++; return json(res, { ...JSON.parse(await body(q)), client_id: 'c' + registered }, 201); }
+    if (u.pathname === '/authorize') {
+      challenge = u.searchParams.get('code_challenge') ?? '';
+      res.writeHead(302, { location: `${u.searchParams.get('redirect_uri')}?code=abc&state=${u.searchParams.get('state')}` });
+      return res.end();
+    }
+    if (u.pathname === '/token') {
+      const f = new URLSearchParams(await body(q));
+      if (f.get('grant_type') === 'authorization_code' && f.get('code') === 'abc'
+        && crypto.createHash('sha256').update(f.get('code_verifier') ?? '').digest('base64url') === challenge) return json(res, { access_token: 'A1', refresh_token: 'R1', token_type: 'Bearer', expires_in: 3600 });
+      if (f.get('grant_type') === 'refresh_token' && f.get('refresh_token') === refresh) { refresh = 'R2'; return json(res, { access_token: 'A2', refresh_token: 'R2', token_type: 'Bearer', expires_in: 3600 }); }
+      return json(res, { error: 'invalid_grant' }, 400);
+    }
+    res.writeHead(404); res.end();
+  }).listen(0);
+  await new Promise((r) => as.once('listening', r));
+  const cfg = { id: '5', name: 'O', enabled: true, url: `${host()}/mcp` };
+  const o: any = {};
+  let saves = 0, opened: URL | undefined;
+  const redirect = 'http://127.0.0.1:53682/callback';
+  const signIn = authProvider(o, () => { saves++; }, redirect, { open: (u) => { opened = u; }, state: 'st1' });
+  assert.equal(await sdkAuth(signIn, { serverUrl: cfg.url }), 'REDIRECT');
+  assert.equal(o.client.client_id, 'c1');
+  assert.deepEqual(o.client.redirect_uris, [redirect]);
+  // The browser: the sign-in page sends it back with a code.
+  const back = (await fetch(opened!, { redirect: 'manual' })).headers.get('location')!;
+  const cb = callbackOf(back);
+  assert.ok(!('error' in cb) && cb.state === 'st1');
+  assert.equal(await sdkAuth(signIn, { serverUrl: cfg.url, authorizationCode: (cb as any).code }), 'AUTHORIZED');
+  assert.equal(o.tokens.access_token, 'A1');
+  assert.ok(saves >= 2);
+  // Connecting with the saved tokens (no browser).
+  const quiet = () => authProvider(o, () => { saves++; }, o.client.redirect_uris[0]);
+  const c1 = await openClient(cfg, { oauth: o }, '', 5000, quiet());
+  assert.equal(resultOf(await c1.callTool({ name: 'ping', arguments: {} })).text, 'pong');
+  await c1.close();
+  // The access token runs out: refreshed on its own, the same client reused.
+  valid = 'A2';
+  const c2 = await openClient(cfg, { oauth: o }, '', 5000, quiet());
+  assert.equal(o.tokens.access_token, 'A2');
+  assert.equal(registered, 1);
+  await c2.close();
+  // Refresh no longer accepted → "sign in" (and nothing is wiped, so the other device keeps its own).
+  valid = 'gone'; refresh = 'nope';
+  await assert.rejects(openClient(cfg, { oauth: o }, '', 5000, quiet()), (e: Error) => e.message === SIGN_IN);
+  assert.equal(o.tokens.access_token, 'A2');
+  // The answer from the sign-in page: an error comes through as text.
+  assert.deepEqual(callbackOf('http://127.0.0.1/callback?error=access_denied&error_description=No'), { error: 'No' });
+  as.close();
+}
+// A client ID from the form is kept with the connector; a secret without an ID is refused.
+assert.deepEqual(checkNew({ name: 'G', url: 'https://gmailmcp.googleapis.com/mcp/v1', clientId: ' id1 ', clientSecret: 's' }, []).secrets.oauth, { clientId: 'id1', clientSecret: 's' });
+assert.throws(() => checkNew({ name: 'G', url: 'https://x.example/mcp', clientSecret: 's' }, []));
 fs.rmSync(dir, { recursive: true });
 console.log('connectors-lib: ok');

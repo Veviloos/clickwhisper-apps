@@ -1,0 +1,46 @@
+<!doctype html>
+<!--
+  Clickwhisper for Android: where a connector's sign-in page sends the browser back to.
+  It only hands the code on to the app (app.clickwhisper.android://oauth?code=…&state=…). It sends nothing anywhere
+  and keeps nothing: the code is useless without the secret the app kept (PKCE). Served by GitHub Pages from docs/.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Clickwhisper</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; font: 17px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif; background: #111214; color: #EDEAE3; text-align: center; }
+  main { padding: 24px; max-width: 360px; }
+  h1 { font-size: 22px; color: #FF5A1F; margin: 0 0 8px; }
+  a.btn { display: inline-block; margin-top: 18px; padding: 12px 22px; border-radius: 12px; background: #FF5A1F; color: #111214; font-weight: 700; text-decoration: none; }
+  p { color: #B9B5AC; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Back to Clickwhisper…</h1>
+  <p id="text">If the app doesn't open by itself, tap the button.</p>
+  <a class="btn" id="go" href="#">Open Clickwhisper</a>
+</main>
+<script>
+  var q = location.search;
+  var app = 'app.clickwhisper.android://oauth' + q;
+  var greek = /^el\b/i.test(navigator.language || '');
+  if (greek) {
+    document.getElementById('title').textContent = 'Πίσω στο Clickwhisper…';
+    document.getElementById('text').textContent = 'Αν δεν ανοίξει μόνη της η εφαρμογή, πάτα το κουμπί.';
+    document.getElementById('go').textContent = 'Άνοιγμα Clickwhisper';
+  }
+  if (!/[?&](code|error)=/.test(q)) {
+    document.getElementById('title').textContent = greek ? 'Τίποτα να γίνει εδώ' : 'Nothing to do here';
+    document.getElementById('text').textContent = greek ? 'Αυτή η σελίδα χρησιμοποιείται μόνο όταν συνδέεσαι σε έναν connector από το Clickwhisper για Android.' : 'This page is only used when you sign in to a connector from Clickwhisper for Android.';
+    document.getElementById('go').style.display = 'none';
+  } else {
+    document.getElementById('go').href = app;
+    location.replace(app);
+  }
+</script>
+</body>
+</html>
